@@ -57,9 +57,15 @@ Start the application:
 
 `python app.py`
 
-Open the following address in your browser:
+Open the following address in your browser(faster analysis):
 
 http://127.0.0.1:8000
+
+OR
+
+Open the following link (slower analysis):
+
+https://gluco-lab.onrender.com/
 
 ## User Interface Features
 

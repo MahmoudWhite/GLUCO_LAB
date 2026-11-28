@@ -3,3 +3,5 @@ A website that regulates basal Rate/h based on a formula and recommends time ran
 I have both a console interface & a user-friendly interface (the folder "GLUCOLAB").
 I've tested this on my data and other diabetics who shared their data with me (unfortunately, I can't share theirs here to protect patient privacy,and comply with legal and ethical rules)
 Hope u like it.
+     &
+Thank you.-_-

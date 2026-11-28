@@ -2051,6 +2051,109 @@ body{background:var(--bg);font-family:var(--sans)}
 :root:root .device-picker{padding-bottom:28px!important}
 @media(max-width:980px){:root:root .selector-bottom{bottom:10px!important;width:100%!important}:root:root .device-picker{padding-bottom:20px!important}}
 </style>
+<style id="glucolab-saved">
+.saved-panel{width:min(1250px,100%);margin:16px auto 22px;padding:20px 22px;border-radius:26px;background:var(--glass2);border:1px solid var(--edge,var(--line));box-shadow:var(--sh,none);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.saved-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.saved-head h2{margin:0 0 4px;font-size:18px;color:var(--ink)}
+.saved-head p{margin:0;font-size:13px;color:var(--muted)}
+.saved-remember{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2,var(--ink));cursor:pointer}
+.saved-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
+.saved-empty{font-size:13px;color:var(--muted);padding:8px 0}
+.saved-item{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.saved-item b{font-size:15px;color:var(--ink)}
+.saved-item small{font-size:12px;color:var(--muted);line-height:1.45}
+.saved-item .row{display:flex;gap:8px;margin-top:10px}
+.saved-btn{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-block}
+.saved-btn.primary{background:var(--gold2,var(--orange));border-color:transparent;color:#1b1300}
+:root:root:root .saved-btn.primary{color:#1b1300}
+.saved-btn.danger{color:#b3261e}
+:root[data-theme=dark] .saved-btn.danger{color:#ff9b92}
+.saved-btn:hover{filter:brightness(1.05)}
+.saved-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.saved-msg{min-height:18px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+</style>
+<style id="glucolab-typical">
+.typical-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px}
+.typical-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:13px;color:var(--ink)}
+.typical-row b{min-width:96px}
+.typical-row span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.typical-row em{margin-left:auto;font-style:normal;color:var(--ink2,var(--ink))}
+.typical-row.high{border-left:4px solid #e9a13b}
+.typical-row.low{border-left:4px solid #e4678a}
+.typical-row.inrange{border-left:4px solid #3fae8c}
+.typical-row.nodata{opacity:.6}
+.typical-summary{margin-top:14px;font-size:13px;line-height:1.55;color:var(--ink2,var(--ink))}
+.typical-summary p{margin:4px 0}
+.typical-summary .typical-note{margin-top:10px;color:var(--muted);font-size:12px}
+</style>
+<style id="glucolab-polish">
+.usage-pill{display:inline-block;margin-top:10px;padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.01em;border:1px solid transparent}
+.usage-pill.good{background:rgba(63,174,140,.16);color:#1f7a5d;border-color:rgba(63,174,140,.35)}
+.usage-pill.fair{background:rgba(233,161,59,.18);color:#8a5a0c;border-color:rgba(233,161,59,.4)}
+.usage-pill.low{background:rgba(228,103,138,.16);color:#a3294c;border-color:rgba(228,103,138,.4)}
+:root[data-theme=dark] .usage-pill.good{color:#7fe0bf}
+:root[data-theme=dark] .usage-pill.fair{color:#f3c57a}
+:root[data-theme=dark] .usage-pill.low{color:#f5a0b8}
+:root:root:root .timeline-scroll{overflow-x:auto;overflow-y:hidden;padding:4px 4px 12px}
+:root:root:root .daytrack{height:136px;min-width:660px;margin-top:6px}
+:root:root:root .daytrack-line{top:64px;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--glass);box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+:root:root:root .hourcell{border-right:0;box-shadow:inset -1px 0 0 rgba(255,255,255,.28)}
+:root:root:root .hourcell:last-child{box-shadow:none}
+:root:root:root .hourcell.lower-alert,:root:root:root .hourcell.below-230{background:linear-gradient(180deg,rgba(78,196,160,.55),rgba(56,170,138,.42))}
+:root:root:root .hourcell.above-range,:root:root:root .hourcell.above-230{background:linear-gradient(180deg,rgba(247,181,86,.62),rgba(233,150,50,.5))}
+:root:root:root .hourcell.low-pattern,:root:root:root .hourcell.low-observed{background:linear-gradient(180deg,rgba(240,128,160,.6),rgba(220,92,130,.48))}
+:root:root:root .hourcell.insufficient{background:var(--chip);opacity:.7}
+:root:root:root .period-row{inset:0}
+:root:root:root .meal-highlight{top:56px;height:62px;border:1.5px solid var(--gold2,#d99a1c);outline:0;border-radius:26px;background:rgba(243,176,40,.10);box-shadow:0 10px 22px -10px rgba(217,154,28,.7),inset 0 0 0 1px rgba(255,255,255,.35)}
+:root[data-theme=dark] .meal-highlight{border-color:var(--gold2,#f0b84a);background:rgba(240,184,74,.10)}
+:root:root:root .period-label{top:20px;padding:4px 11px;border-radius:999px;background:var(--glass2);border:1px solid var(--line);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 10px -6px rgba(0,0,0,.25)}
+:root:root:root .axis{top:116px;font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.axis::before{content:"";position:absolute;left:50%;top:-8px;width:1px;height:6px;background:var(--line)}
+.axis.first::before{left:0}
+.axis.end::before{left:auto;right:0}
+.timeline-legend i{border-radius:50%}
+.nav-users{flex:1 1 auto;min-width:0;display:flex;justify-content:center;align-items:center;gap:8px;margin:0 16px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.nav-users::-webkit-scrollbar{display:none}
+.nav-users[hidden]{display:none}
+.nav-users{gap:0}
+.nav-chip{appearance:none;flex:0 0 auto;position:relative;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8;transition:opacity .15s}
+.nav-sep{flex:0 0 auto;color:var(--ink);opacity:.2;font-weight:300;font-size:15px;user-select:none;pointer-events:none}
+.nav-chip:hover{opacity:1}
+:root:root:root .nav-chip.active{opacity:1;font-weight:700;color:#E08A00;box-shadow:none}
+:root:root:root[data-theme=dark] .nav-chip.active{color:#F8B715}
+@media (max-width:760px){.nav-users{display:none}}
+.brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.brand:focus-visible{outline:2px solid var(--gold2,#d99a1c);outline-offset:4px;border-radius:14px}
+.saved-drawer{position:fixed;left:50%;top:90px;width:min(1250px,calc(100% - 32px));margin:0;z-index:90;max-height:0;padding-top:0;padding-bottom:0;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-10px);border-width:0;transition:max-height .38s cubic-bezier(.2,.7,.2,1),padding .38s cubic-bezier(.2,.7,.2,1),opacity .25s,transform .38s cubic-bezier(.2,.7,.2,1),visibility 0s linear .38s;background:var(--solid,var(--glass2))}
+.saved-drawer.open{max-height:min(78vh,720px);overflow:auto;padding-top:20px;padding-bottom:20px;opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);border-width:1px;transition:max-height .38s cubic-bezier(.2,.7,.2,1),padding .38s cubic-bezier(.2,.7,.2,1),opacity .25s,transform .38s cubic-bezier(.2,.7,.2,1),visibility 0s}
+.saved-drawer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.saved-drawer .saved-head{flex:0 0 auto;display:block}
+.saved-drawer .saved-head p{display:none}
+.saved-drawer .saved-head h2{margin:0 0 6px;white-space:nowrap}
+.saved-drawer .saved-remember{font-size:12.5px;white-space:nowrap}
+.saved-drawer .saved-list{flex:1 1 0;min-width:0;display:flex;flex-direction:row;gap:12px;margin:0;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.saved-drawer .saved-item{flex:0 0 250px;scroll-snap-align:start}
+.saved-drawer .saved-list>:not(.saved-item){align-self:center;margin:0;font-size:13px;color:var(--muted)}
+.saved-drawer .saved-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;margin:0}
+.saved-drawer .saved-msg{flex:1 0 100%;margin:0}
+.saved-drawer .saved-msg:empty{display:none}
+@media (max-width:760px){.saved-drawer{flex-direction:column;align-items:stretch}.saved-drawer .saved-list{flex:none}.saved-drawer .saved-tools{flex-direction:row;flex-wrap:wrap}}
+/* 7.25 left sidebar */
+.saved-drawer{top:0!important;bottom:0;left:0;width:min(320px,88vw);height:100vh;max-height:none;margin:0;border-radius:0 26px 26px 0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:14px;transform:translateX(-105%);z-index:400;padding:20px 18px;overflow:hidden;transition:transform .38s cubic-bezier(.2,.7,.2,1),opacity .25s,visibility 0s linear .38s}
+.saved-drawer.open{max-height:none;overflow-y:auto;padding:20px 18px;transform:translateX(0);transition:transform .38s cubic-bezier(.2,.7,.2,1),opacity .25s,visibility 0s}
+.saved-drawer .saved-head{position:relative;padding-right:34px}
+.saved-drawer .saved-head p{display:block;margin-top:6px}
+.saved-drawer .saved-remember{margin-top:10px;display:flex}
+.saved-close{position:absolute;top:-4px;right:-4px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.saved-drawer .saved-list{flex:1 1 auto;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:2px;scroll-snap-type:none}
+.saved-drawer .saved-item{flex:0 0 auto;width:auto}
+.saved-drawer .saved-tools{flex-direction:row;flex-wrap:wrap}
+.drawer-scrim{z-index:390}
+@media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open{transition:none}}
+.drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer-scrim.open{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
+</style>
 </head>
 <body>
 <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="48"/></filter><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s-bg1)"/><stop offset="1" style="stop-color:var(--s-bg2)"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#sg)"/>
@@ -2058,13 +2161,22 @@ body{background:var(--bg);font-family:var(--sans)}
 <g class="d2"><rect x="150" y="560" width="940" height="300" rx="130" style="fill:var(--s-sofa)"/><rect x="250" y="490" width="380" height="210" rx="100" style="fill:var(--s-sofa2)"/><ellipse cx="1330" cy="740" rx="230" ry="150" style="fill:var(--s-wood)" opacity=".85"/></g>
 <g class="d3"><ellipse cx="90" cy="430" rx="130" ry="280" style="fill:var(--s-plant)"/><ellipse cx="270" cy="300" rx="95" ry="200" style="fill:var(--s-plant2)"/><ellipse cx="1510" cy="400" rx="110" ry="250" style="fill:var(--s-plant)"/><ellipse cx="800" cy="1000" rx="950" ry="170" style="fill:var(--s-wood)" opacity=".7"/></g></g></svg><div class="scene-veil"></div>
 <div class="shell">
+<div class="drawer-scrim" id="drawerScrim"></div>
   <nav class="nav">
-    <div class="brand"><div class="logo" aria-hidden="true">-_-</div><div>GLUCOLAB<small>Data analysis workspace</small></div></div>
+    <div class="brand" id="brandToggle" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-controls="savedPanel" title="Saved analyses"><div class="logo" aria-hidden="true">-_-</div><div>GLUCOLAB<small>Data analysis workspace</small></div></div>
+    <div class="nav-users" id="navUsers" role="navigation" aria-label="Saved analyses" hidden></div>
     <div class="nav-actions">
       <div class="nav-status-row"><button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch between light and dark appearance" title="Appearance"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg></button><div class="navpill" id="connectionStatus"><span class="dot" id="serverDot"></span><span id="serverStatus">Checking Python server…</span></div><span class="step-pill" id="modePill" hidden>Two files · One dashboard</span></div>
       <button type="button" class="outline change-mode" id="changeMode" hidden>Change devices</button>
     </div>
   </nav>
+  <section class="saved-panel saved-drawer" id="savedPanel" aria-labelledby="savedHeading" aria-hidden="true">
+    <div class="saved-head"><button type="button" class="saved-close" id="savedClose" aria-label="Close saved analyses">&times;</button><div><h2 id="savedHeading">Saved on this device</h2><p id="savedHint">Finished analyses are kept in this browser only. Nothing is sent anywhere.</p></div>
+      <label class="saved-remember"><input type="checkbox" id="rememberToggle" checked><span>Remember my analyses</span></label></div>
+    <div class="saved-list" id="savedList"></div>
+    <div class="saved-tools"><button type="button" class="saved-btn" id="exportBackup">Export backup</button><label class="saved-btn" for="importBackup">Import backup</label><input type="file" id="importBackup" accept="application/json,.json" hidden><button type="button" class="saved-btn danger" id="clearSaved">Delete all</button></div>
+    <div class="saved-msg" id="savedMsg" role="status"></div>
+  </section>
   <div id="publicBetaNotice" class="public-beta-note" hidden><b>Public beta:</b> Files are uploaded to a hosted server for temporary analysis. Do not upload identifiable medical records until the service has completed independent security/privacy review. Use de-identified or test files.</div>
   <section class="device-picker" id="devicePicker" aria-label="Select glucose sensor and insulin pump">
   <div class="picker-hero">
@@ -2249,6 +2361,11 @@ body{background:var(--bg);font-family:var(--sans)}
         </section>
         <div class="cards" id="summaryCards"></div>
         <div class="insight-grid" id="insightGrid" aria-label="Glucose distribution overview"></div>
+        <section class="panel block typical-day" id="typicalDay" hidden aria-labelledby="typicalDayHeading">
+          <div class="blocktitle"><div><h3 id="typicalDayHeading">Your typical day</h3><p>Median glucose for each stretch of the day, from the same half-hour profile as the graph below. Exploratory pattern, not meal advice.</p></div></div>
+          <div class="typical-rows" id="typicalRows"></div>
+          <div class="typical-summary" id="typicalSummary"></div>
+        </section>
         <section class="panel block meal-timeline" id="mealTimelinePanel" hidden>
           <div class="blocktitle"><div><h3>Daily glucose &amp; meal/snack timeline</h3><p>Floating meal and snack highlights over a 24-hour glucose timeline</p></div><span class="mini">24 hourly blocks · detailed 30-minute analysis</span></div>
           <p class="timeline-sub">Each colored block represents one hour, summarized from two analyzed half-hours. Blue outlines highlight stretches whose historical pattern is below the 230 mg/dL marker (12.8 mmol/L), not permission to eat. Meal and snack labels are illustrative, not detected meals.</p>
@@ -2273,7 +2390,7 @@ body{background:var(--bg);font-family:var(--sans)}
           <h4 class="comparison-title" id="comparisonTitle" hidden>Illustrative range-by-range comparison · not pump settings</h4>
           <div class="tablewrap" id="comparisonTableWrap" hidden><table><thead><tr><th>Time range</th><th>Observed U/h</th><th>Illustrative U/h</th><th>Simulated step</th><th>Pattern / impacted hours</th></tr></thead>
           <tbody id="patternTable"></tbody><tfoot id="illustrativeTotal"></tfoot></table></div>
-          <p class="pattern-footnote">GLUCOLAB analyzes the latest 14 days, shortened after a detected explicit profile edit. Each segment is judged by the bold median line of the 24-hour profile graph: mostly in range means no modification (−), otherwise at most one hypothetical 0.05 U/h step; conflicting signals remain unchanged. These are not verified pump settings.</p>
+          <p class="pattern-footnote">GLUCOLAB analyzes the latest 14 days, shortened after a detected explicit profile edit. Each segment is judged by the bold median line of the 24-hour profile graph: mostly in range means no modification (−), otherwise a small hypothetical step sized by a closed-loop style formula (capped at +10% / −15% of the current rate, in whole 0.05 U/h pump steps, maximum 2.60 U/h per range); conflicting signals remain unchanged. These are not verified pump settings.</p>
         </section>
         <section class="panel block"><div class="blocktitle"><div><h3>Glucose patterns · 24-hour profile (AGP-style)</h3><p>Recent LibreView readings combined into one representative day · median and percentile bands</p></div><span class="mini" id="chartLegend">Target band</span></div><canvas id="trendCanvas" class="trend" role="img" aria-label="Ambulatory glucose profile style 24-hour chart with median and fifth, twenty-fifth, seventy-fifth, ninety-fifth percentiles"></canvas><div class="agp-legend"><span><i class="agp-swatch median"></i>Median (50%)</span><span><i class="agp-swatch inner"></i>25–75% of readings</span><span><i class="agp-swatch outer"></i>5–95% of readings</span><span><i class="agp-swatch orange"></i>Above target</span></div><p class="agp-note" id="agpNote">Percentiles are grouped into 30-minute clock-time bins. Missing or sparse bins are not estimated. This is an exploratory AGP-style chart, not an official clinical AGP report.</p></section>
         <section class="panel block" id="chronologicalPanel"><div class="blocktitle"><div><h3>Explore actual glucose readings</h3><p>Chronological readings, with gaps left disconnected · choose a recent time range</p></div></div>
@@ -2673,6 +2790,150 @@ $('downloadLogSheet').addEventListener('click',async()=>{
   finally{button.disabled=false;button.textContent='Download Excel log ↓';}
 });
 
+
+/* ---- Remember analyses on this device (IndexedDB, never leaves the browser) ---- */
+const SAVE_LIMIT=12;
+let activeSavedKey=null;
+const Saved=(()=>{
+  let dbp=null;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{
+    try{const r=indexedDB.open("glucolab",1);
+      r.onupgradeneeded=()=>r.result.createObjectStore("analyses",{keyPath:"key"});
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e)}}));
+  const run=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{
+    const t=db.transaction("analyses",mode);const req=fn(t.objectStore("analyses"));
+    t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});};
+  return{
+    all:async()=>(await run("readonly",s=>s.getAll())||[]).sort((a,b)=>b.savedAt-a.savedAt),
+    put:rec=>run("readwrite",s=>s.put(rec)),
+    del:key=>run("readwrite",s=>s.delete(key)),
+    clear:()=>run("readwrite",s=>s.clear())
+  };
+})();
+function rememberOn(){try{return localStorage.getItem("glucolab-remember")!=="0"}catch(e){return true}}
+function savedMsg(text){$("savedMsg").textContent=text||"";}
+function validSavedData(d,mode){
+  return Boolean(d&&d.libre&&Array.isArray(d.libre.all_daily)&&d.libre.all_data_date_span?.from&&d.libre.summary&&d.filters&&
+    "estimated_hba1c_3m_enough_data" in d.libre.summary&&(mode!=="libre"||validExpandedMealTimeline(d.meal_timeline)));
+}
+async function saveAnalysis(data){
+  if(!rememberOn()||!selectedSensor)return;
+  const mode=data.mode==="libre"?"libre":"both";
+  const pump=mode==="both"?selectedPump:"no-pump";
+  const name=(typeof data.greeting_first_name==="string"?data.greeting_first_name.trim():"")||"";
+  const key=[name.toLowerCase(),selectedSensor,pump].join("|");
+  if(name)await Saved.del(["",selectedSensor,pump].join("|"));
+  await Saved.put({key,name,sensor:selectedSensor,pump,mode,savedAt:Date.now(),data});
+  activeSavedKey=key;
+  const rows=await Saved.all();
+  for(const old of rows.slice(SAVE_LIMIT))await Saved.del(old.key);
+  renderSaved();
+}
+function savedTitle(r){
+  const dev=sensorNames[r.sensor]||r.sensor;
+  const pump=r.mode==="both"?" + "+(pumpNames[r.pump]||r.pump):"";
+  return `${r.name||"Unnamed"} · ${dev}${pump}`;
+}
+function renderNavUsers(rows){
+  const nav=$("navUsers");nav.textContent="";
+  const seen=new Set(),latestPerName=[];
+  for(const r of rows){
+    const label=(r.name||"").trim()||"Unnamed";const id=label.toLowerCase();
+    if(seen.has(id))continue;
+    seen.add(id);latestPerName.push({r,label});
+  }
+  for(const {r,label} of latestPerName){
+    const chip=document.createElement("button");chip.type="button";chip.className="nav-chip";chip.textContent=label;
+    chip.title=`Open the latest analysis for ${label}`;
+    if(r.key===activeSavedKey)chip.classList.add("active");
+    chip.addEventListener("click",()=>openSaved(r));
+    if(nav.childElementCount){const sep=document.createElement("span");sep.className="nav-sep";sep.setAttribute("aria-hidden","true");sep.textContent="|";nav.append(sep);}
+    nav.append(chip);
+  }
+  nav.hidden=latestPerName.length===0;
+}
+async function renderSaved(){
+  $("rememberToggle").checked=rememberOn();
+  let rows=[];
+  try{rows=await Saved.all();}catch(e){renderNavUsers([]);$("savedList").innerHTML='<div class="saved-empty">This browser does not allow saving (private window or blocked site data).</div>';return;}
+  renderNavUsers(rows);
+  const list=$("savedList");list.textContent="";
+  if(!rows.length){const d=document.createElement("div");d.className="saved-empty";d.textContent="Nothing saved yet. After you analyze a file, it will appear here next time.";list.append(d);return;}
+  for(const r of rows){
+    const card=document.createElement("div");card.className="saved-item";
+    const t=document.createElement("b");t.textContent=savedTitle(r);
+    const sub=document.createElement("small");
+    const to=r.data?.libre?.summary?.to||"";
+    sub.textContent=`Data up to ${String(to).slice(0,10)||"—"} · ${fmt(r.data?.libre?.summary?.readings,0)} readings · saved ${new Date(r.savedAt).toLocaleString()}`;
+    const row=document.createElement("div");row.className="row";
+    const open=document.createElement("button");open.type="button";open.className="saved-btn primary";open.textContent="Open";
+    open.addEventListener("click",()=>openSaved(r));
+    const del=document.createElement("button");del.type="button";del.className="saved-btn danger";del.textContent="Delete";
+    del.addEventListener("click",async()=>{await Saved.del(r.key);savedMsg("Deleted.");renderSaved();});
+    row.append(open,del);card.append(t,sub,row);list.append(card);
+  }
+}
+function openSaved(r){
+  if(!sensorNames[r.sensor]||!(r.mode==="libre"||pumpNames[r.pump])||!validSavedData(r.data,r.mode)){
+    savedMsg("This saved analysis was made with an older version and can't be opened. Delete it and analyze the file again.");return;}
+  const sensorRadio=document.querySelector(`input[name="sensorChoice"][value="${r.sensor}"]`);
+  const pumpRadio=document.querySelector(`input[name="pumpChoice"][value="${r.mode==="libre"?"no-pump":r.pump}"]`);
+  if(sensorRadio)sensorRadio.checked=true;
+  updateSelection();
+  if(pumpRadio)pumpRadio.checked=true;
+  updateSelection();
+  chooseDevices(r.mode);
+  latest=r.data;render(r.data);
+  $("logExportPanel").hidden=true;
+  $("periodTitle").textContent+=` · restored from this device (saved ${new Date(r.savedAt).toLocaleDateString()})`;
+  $("results").style.display="block";$("welcome").style.display="none";setSidebarCollapsed(true);
+  window.scrollTo({top:0,left:0,behavior:"instant"});
+  activeSavedKey=r.key;renderSaved();setSavedDrawer(false);
+}
+$("changeMode").addEventListener("click",()=>{activeSavedKey=null;renderSaved();});
+function setSavedDrawer(open){
+  const panel=$("savedPanel"),brand=$("brandToggle"),scrim=$("drawerScrim");
+  panel.classList.toggle("open",open);scrim.classList.toggle("open",open);
+  panel.setAttribute("aria-hidden",String(!open));brand.setAttribute("aria-expanded",String(open));
+  if(open)renderSaved();
+}
+$("brandToggle").addEventListener("click",()=>setSavedDrawer(!$("savedPanel").classList.contains("open")));
+$("brandToggle").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSavedDrawer(!$("savedPanel").classList.contains("open"));}});
+$("savedClose").addEventListener("click",()=>{setSavedDrawer(false);$("brandToggle").focus();});
+$("drawerScrim").addEventListener("click",()=>setSavedDrawer(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("savedPanel").classList.contains("open")){setSavedDrawer(false);$("brandToggle").focus();}});
+$("rememberToggle").addEventListener("change",e=>{
+  try{localStorage.setItem("glucolab-remember",e.target.checked?"1":"0")}catch(_){}
+  savedMsg(e.target.checked?"New analyses will be remembered on this device.":"New analyses will not be saved. Existing ones stay until you delete them.");
+});
+$("clearSaved").addEventListener("click",async()=>{
+  if(!confirm("Delete all analyses saved on this device?"))return;
+  try{await Saved.clear();}catch(e){}
+  savedMsg("All saved analyses deleted.");renderSaved();
+});
+$("exportBackup").addEventListener("click",async()=>{
+  let rows=[];try{rows=await Saved.all();}catch(e){}
+  if(!rows.length){savedMsg("Nothing to export yet.");return;}
+  const blob=new Blob([JSON.stringify({glucolab_backup:1,records:rows})],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="GLUCOLAB_backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  savedMsg("Backup downloaded. It contains health data, so keep the file private.");
+});
+$("importBackup").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const rows=Array.isArray(parsed?.records)?parsed.records:[];
+    let ok=0;
+    for(const r of rows){
+      if(r&&typeof r.key==="string"&&sensorNames[r.sensor]&&(r.mode==="libre"||r.mode==="both")&&validSavedData(r.data,r.mode)){
+        await Saved.put({key:r.key,name:String(r.name||""),sensor:r.sensor,pump:r.pump||"no-pump",mode:r.mode,savedAt:Number(r.savedAt)||Date.now(),data:r.data});ok++;}
+    }
+    savedMsg(ok?`Imported ${ok} saved analysis${ok===1?"":"es"}.`:"That file has no usable saved analyses.");
+    renderSaved();
+  }catch(err){savedMsg("That file could not be read as a GLUCOLAB backup.");}
+});
+renderSaved();
 $("analyzeButton").addEventListener("click",async()=>{
   const lf=$("libreFile").files[0],pf=$("pumpFile").files[0];
   if(!lf||(deviceMode==="both"&&!pf)){showError(deviceMode==="both"?"Please select both a sensor glucose export and a pump basal-rate export.":"Please select your sensor glucose data file.");return;}
@@ -2709,6 +2970,7 @@ $("analyzeButton").addEventListener("click",async()=>{
     }
     latest=data;render(data);$("results").style.display="block";$("welcome").style.display="none";setSidebarCollapsed(true);
     analysisDone();
+    saveAnalysis(data).catch(()=>{});
     if(logSetupRequested && !$("logExportPanel").hidden){
       logSetupRequested=false;
       requestAnimationFrame(()=>$("logExportPanel").scrollIntoView({behavior:"smooth",block:"start"}));
@@ -2727,6 +2989,7 @@ $("greetingSetter").addEventListener("submit",e=>{
   $("greetingName").setCustomValidity("");
   $("analysisGreeting").textContent=`Hello, ${value}!`;
   $("greetingSetter").hidden=true;
+  if(latest){latest.greeting_first_name=value;saveAnalysis(latest).catch(()=>{});}
 });
 $("greetingName").addEventListener("input",()=>$("greetingName").setCustomValidity(""));
 // Describes the recent observed readings, without grading a person's effort or
@@ -2762,7 +3025,7 @@ function render(data){
   feedback.textContent=glucoseManagementFeedback(s,data.libre.low,data.libre.high,u);
   feedback.hidden=false;
   const logPanel=$('logExportPanel');
-  logPanel.hidden=data.mode==='libre';
+  logPanel.hidden=data.mode==='libre'||!logSheetEnabled;
   if(!logPanel.hidden){
     const days=data.libre.all_daily||[];
     const last=days.length?days[days.length-1].date:(s.to||'').slice(0,10);
@@ -2779,21 +3042,35 @@ function render(data){
   if(pumpMode)renderPattern(data.pattern,u);
   else renderMealTimeline(data.meal_timeline,u);
   $("periodTitle").textContent=`Recent analysis (${data.filters.days} days maximum) · ${esc(clockText(s.from))} → ${esc(clockText(s.to))} · ${fmt(s.readings,0)} sensor readings selected · ${esc(data.import_info?.sensor_format||"validated CSV")}`;
-  const hba1cEnough=Boolean(s.estimated_hba1c_3m_enough_data), hba1cValue=hba1cEnough?fmt(s.estimated_hba1c_3m,1)+"%":"Not enough data";
-  const hba1cSub=hba1cEnough?"Estimated from the latest 3 months of sensor data":"Need at least 3 full months of sensor data";
+  const usageLevel=n=>n>=70?"good":n>=50?"fair":"low";
+  const usageOf=(pct,fallback)=>{let n=Number(pct);if(pct==null||!Number.isFinite(n))n=fallback();return Number.isFinite(n)?Math.max(0,Math.min(100,n)):null;};
+  const windowUsage=()=>{
+    const a=new Date(String(s.from).replace(" ","T")),b=new Date(String(s.to).replace(" ","T"));
+    const minutes=(b-a)/60000;return minutes>0?100*Number(s.readings)/(minutes/15+1):NaN;
+  };
+  const longUsage=()=>{
+    const days=(data.libre.all_daily||[]).slice(-90);if(!days.length)return NaN;
+    const a=new Date(days[0].date+"T12:00:00"),b=new Date(days[days.length-1].date+"T12:00:00");
+    const span=Math.round((b-a)/86400000)+1;return 100*days.reduce((x,d)=>x+Number(d.readings||0),0)/(span*96);
+  };
+  const avgUsage=usageOf(s.sensor_usage_pct,windowUsage),a1cUsage=usageOf(s.estimated_hba1c_usage_pct,longUsage);
+  const hba1cEnough=Boolean(s.estimated_hba1c_3m_enough_data), hba1cAny=s.estimated_hba1c_any!=null&&Number.isFinite(Number(s.estimated_hba1c_any));
+  const hba1cValue=hba1cEnough?fmt(s.estimated_hba1c_3m,1)+"%":hba1cAny?fmt(s.estimated_hba1c_any,1)+"%":"Not enough data";
+  const hba1cSub=(hba1cEnough?"Estimated from the latest 3 months of sensor data":hba1cAny?`Based on ${fmt(s.estimated_hba1c_3m_days_available,0)} days, less certain than a full 3 months`:"Need sensor data to estimate");
   const stats=[
-    ["Average glucose",fmt(s.mean)+" "+u,`${fmt(s.readings,0)} historical readings`,"blue"],
+    ["Average glucose",fmt(s.mean)+" "+u,`${fmt(s.readings,0)} historical readings`,"blue",avgUsage],
     ["Lowest glucose",fmt(s.lowest)+" "+u,`Recorded ${clockText(s.lowest_at)}`,"red"],
     ["Highest glucose",fmt(s.highest)+" "+u,`Recorded ${clockText(s.highest_at)}`,"amber"],
-    ["Estimated HbA1c",hba1cValue,hba1cSub,"blue"],
+    ["Estimated HbA1c",hba1cValue,hba1cSub,"blue",a1cUsage],
     ["Low episodes",fmt(s.hypo_episodes,0),`${fmt(s.low_readings,0)} low readings`,"red"],
     pumpMode?["Average basal rate",p.mean==null?"—":fmt(p.mean)+" U/h",`${fmt(p.entries,0)} recorded rate entries`,"blue"]:["Above range",fmt(s.above_pct,1)+"%","Percentage of observed readings","amber"]
   ];
-  $("summaryCards").innerHTML=stats.map(([k,v,sub,c])=>`<article class="panel stat ${c}"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="sub">${esc(sub)}</div></article>`).join("");
+  $("summaryCards").innerHTML=stats.map(([k,v,sub,c,usage])=>`<article class="panel stat ${c}"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="sub">${esc(sub)}</div>${usage==null?"":`<div class="usage-pill ${usageLevel(usage)}" title="Share of expected sensor readings that are present. The higher it is, the more reliable the estimate.">Sensor usage ${Math.round(usage)}% · ${usageLevel(usage)}</div>`}</article>`).join("");
   $("insightGrid").innerHTML=`<article class="range-summary" aria-label="Glucose distribution summary"><div class="range-bar"><div class="range-seg below" style="width:${Math.max(0,s.below_pct)}%"></div><div class="range-seg in" style="width:${Math.max(0,s.in_range_pct)}%"></div><div class="range-seg above" style="width:${Math.max(0,s.above_pct)}%"></div></div><div class="range-meta"><div class="item below"><span class="label">Below range</span><span class="pct">${esc(fmt(s.below_pct,1))}%</span><small>&lt; ${esc(data.libre.low)} ${esc(u)}</small></div><div class="item in"><span class="label">In range</span><span class="pct">${esc(fmt(s.in_range_pct,1))}%</span><small>${esc(data.libre.low)}–${esc(data.libre.high)} ${esc(u)}</small></div><div class="item above"><span class="label">Above range</span><span class="pct">${esc(fmt(s.above_pct,1))}%</span><small>&gt; ${esc(data.libre.high)} ${esc(u)}</small></div></div></article>`;
   selectedCalendarDay=null;
   calendarDate=new Date((data.libre.all_daily?.at(-1)?.date||data.libre.daily.at(-1)?.date||"2000-01-01")+"T12:00:00");
   renderGlucoseCalendar();
+  renderTypicalDay(data);
   $("chartLegend").textContent=`Target range: ${data.libre.low}–${data.libre.high} ${u}`;
   const validAgp=(data.libre.agp?.bins||[]).filter(b=>b.p50!=null).length;
   $("agpNote").textContent=`Each half-hour band is based on observed readings from at least 2 different days (≥5 total readings). ${validAgp} of 48 half-hour bins have sufficient data. The 5th–95th and 25th–75th percentile bands show historical spread, not a predicted glucose level. Exploratory AGP-style display.`;
@@ -2803,6 +3080,39 @@ function render(data){
   $("eventsTable").innerHTML=data.libre.episodes.length?data.libre.episodes.map(r=>`<tr><td>${esc(clockText(r.started))}</td><td>${esc(clockText(r.ended))}</td><td>${esc(fmt(r.lowest))} ${esc(u)}</td></tr>`).join(""):'<tr><td colspan="3">No low episodes began in this selected time period.</td></tr>';
   $("terminalOut").textContent=clockText(data.report);$("answer").textContent="Ask about average or lowest BG, target range, low episodes, or a specific hourly average.";
   requestAnimationFrame(()=>{drawTrend();renderChronologicalTrace();});
+}
+function stepsOf(seg){return seg.steps!=null?seg.steps:Math.round(seg.change/0.05);}
+function renderTypicalDay(data){
+  const panel=$("typicalDay"),rows=$("typicalRows"),summary=$("typicalSummary");
+  const bins=data.libre?.agp?.bins||[];
+  if(bins.length!==48){panel.hidden=true;return;}
+  const low=Number(data.libre.low),high=Number(data.libre.high),u=data.libre.unit;
+  const labelOf=v=>v==null?"nodata":v<low?"low":v>high?"high":"inrange";
+  const ranges=[];
+  bins.forEach((b,i)=>{
+    const label=labelOf(b.p50);const last=ranges[ranges.length-1];
+    if(last&&last.label===label){last.end=(i+1)*30;if(b.p50!=null)last.values.push(b.p50);}
+    else ranges.push({label,start:i*30,end:(i+1)*30,values:b.p50!=null?[b.p50]:[]});
+  });
+  const hh=m=>{const x=m%1440;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");};
+  const clk=m=>m>=1440?"24:00":hh(m);
+  const names={low:"Low",high:"High",inrange:"In range",nodata:"Not enough data"};
+  rows.textContent="";
+  for(const r of ranges){
+    const avg=r.values.length?r.values.reduce((a,b)=>a+b,0)/r.values.length:null;
+    const row=document.createElement("div");row.className="typical-row "+r.label;
+    const when=document.createElement("b");when.textContent=`${clk(r.start)}–${clk(r.end)}`;
+    const tag=document.createElement("span");tag.textContent=names[r.label];
+    const val=document.createElement("em");val.textContent=avg==null?"—":`${fmt(avg,u==="mmol/L"?1:0)} ${u}`;
+    row.append(when,tag,val);rows.append(row);
+  }
+  const list=label=>{const f=ranges.filter(r=>r.label===label).map(r=>`${clk(r.start)}–${clk(r.end)}`);return f.length?f.join(", "):"none found";};
+  summary.textContent="";
+  for(const [label,text] of [["inrange","Usually in range (a meal starts from a steadier place)"],["high","Usually high (a meal may push it higher; talk to your team)"],["low","Usually low (lows tend to happen; follow your low plan)"]]){
+    const p=document.createElement("p");const b=document.createElement("b");b.textContent=text+": ";p.append(b,document.createTextNode(list(label)));summary.append(p);
+  }
+  const note=document.createElement("p");note.className="typical-note";note.textContent="This is a pattern, not meal advice or a diagnosis. Do not delay meals or treatment of lows because of it; follow your care plan.";summary.append(note);
+  panel.hidden=false;
 }
 function renderPattern(p,u){
   const ready=["review_only","review_only_unknown_edit"].includes(p.status)&&p.segments.length>0;
@@ -2814,7 +3124,7 @@ function renderPattern(p,u){
   $("candidateTable").innerHTML=ready?p.segments.map(seg=>{
     const tone=seg.action==="high"?"signal-up":seg.action==="low"?"signal-down":seg.action==="conflict"?"signal-conflict":"";
     const hours=[...new Set([...seg.high_hours,...seg.low_hours])].join(", ");
-    return `<tr><td><b>${esc(clockText(seg.start))}–${esc(clockText(seg.end))}</b></td><td>${esc(fmt(seg.original_rate,3))}</td><td><b>${esc(fmt(seg.illustrative_rate,3))}</b></td><td class="${tone}">${seg.change===0?"\u2212":(seg.change>0?"+":"")+esc(fmt(seg.change,2))}</td><td><span class="${tone}">${esc(seg.reason)}</span>${hours?`<div class="table-sub">Hour(s): ${esc(hours)}</div>`:""}</td></tr>`;
+    return `<tr><td><b>${esc(clockText(seg.start))}–${esc(clockText(seg.end))}</b></td><td>${esc(fmt(seg.original_rate,3))}</td><td><b>${esc(fmt(seg.illustrative_rate,3))}</b></td><td class="${tone}">${seg.change===0?"\u2212":(seg.change>0?"+":"")+esc(fmt(seg.change,2)+" ("+(stepsOf(seg)>0?"+":"")+stepsOf(seg)+")")}</td><td><span class="${tone}">${esc(seg.reason)}</span>${hours?`<div class="table-sub">Hour(s): ${esc(hours)}</div>`:""}</td></tr>`;
   }).join(""):'<tr><td colspan="5">No complete set of recorded rate ranges could be reconstructed from these CSV rows.</td></tr>';
   const candidateTotal=p.observed_daily_basal_u;
   const illustrativeTotal=p.illustrative_daily_basal_u;
@@ -2850,8 +3160,7 @@ function renderMealTimeline(meals,unit){
   const outlines=[];
   const labels=[];
   for(const period of meals.periods){
-    labels.push(`<span class="period-label" style="left:${((period.start_hour+period.end_hour)/2)/24*100}%" title="${esc(period.meal)}: ${esc(clockTime(period.start))}–${esc(clockTime(period.end))}">${esc(period.short_label)}</span>`);
-    let startHour=null;
+    let startHour=null;const spans=[];
     for(let hour=period.start_hour;hour<=period.end_hour;hour++){
       const isBelow=hour<period.end_hour && meals.hourly_display[hour]?.status==='below-230';
       if(isBelow && startHour===null)startHour=hour;
@@ -2860,9 +3169,12 @@ function renderMealTimeline(meals,unit){
         const left=startHour/24*100;
         const title=`${period.meal}: ${clockTime(String(startHour).padStart(2,'0')+":00")}–${clockTime(String(hour).padStart(2,'0')+":00")} (historical below-230 range)`;
         outlines.push(`<div class="meal-highlight" style="left:calc(${left}% + 4px);width:calc(${width}% - 8px)" title="${esc(title)}"></div>`);
+        spans.push([startHour,hour]);
         startHour=null;
       }
     }
+    const from=spans.length?Math.min(...spans.map(x=>x[0])):period.start_hour,to=spans.length?Math.max(...spans.map(x=>x[1])):period.end_hour;
+    labels.push(`<span class="period-label" style="left:${(from+to)/2/24*100}%" title="${esc(period.meal)}: ${esc(clockTime(period.start))}–${esc(clockTime(period.end))}">${esc(period.short_label)}</span>`);
   }
   const axes=[0,6,12,18,24].map(h=>`<span class="axis ${h===24?'end':h===0?'first':''}" style="left:${h/24*100}%">${esc(clockTime(String(h).padStart(2,'0')+":00"))}</span>`).join("");
   const interruptions=meals.periods.flatMap(p=>p.ranges.filter(r=>r.status==='above-230').map(r=>({period:p.meal,...r})));
@@ -2884,12 +3196,12 @@ function renderMealTimeline(meals,unit){
 function explainModifications(){
   if(!latest?.pattern)return;
   const p=latest.pattern,u=latest.libre.unit;
-  $("modIntro").textContent=`Based on ${p.glucose_readings} glucose readings, GLUCOLAB compared glucose patterns with recorded pump rates on ${p.profile_day||'an unverified date'}. Each rate segment is judged by the bold median line of the 24-hour profile graph. If that line is mostly inside the target range, or averages inside it, there is no modification (−). If it averages above the range and spends at least half of the segment above it, one illustrative +0.05 U/h step; the same below the range gives −0.05 U/h. Above range together with repeated lows is marked as conflicting, rather than automatically resolved.`;
+  $("modIntro").textContent=`Based on ${p.glucose_readings} glucose readings, GLUCOLAB compared glucose patterns with recorded pump rates on ${p.profile_day||'an unverified date'}. Each rate segment is judged by the bold median line of the 24-hour profile graph. If that line is mostly inside the target range, or averages inside it, there is no modification (−). If it averages above the range and spends at least half of the segment above it, one illustrative increase; the same below the range gives a decrease. The size comes from a formula: insulin sensitivity (1800 ÷ estimated total daily dose) × how far the typical glucose is from a 120 mg/dL target × the share of the segment out of range, spread over 5 hours of insulin action and scaled down to 20% for safety, capped at +10% / −15% of the current rate, then rounded to whole pump steps (1 step = 0.05 U/h), and a range never goes above 2.60 U/h. Above range together with repeated lows is marked as conflicting, rather than automatically resolved.`;
   $("modStats").innerHTML=`<div><strong>${esc(fmt(p.segments_changed||0,0))}</strong>segments with hypothetical change</div><div><strong>${esc(fmt(p.segments_conflict||0,0))}</strong>conflicting segments</div><div><strong>${esc(fmt(p.days_observed||0,0))}</strong>days with glucose readings</div>`;
   $("modSegments").innerHTML=p.segments.length?p.segments.map(seg=>{
     const action=seg.action==="high"?"High-glucose pattern":seg.action==="low"?"Recurring low-glucose pattern":seg.action==="conflict"?"Conflicting high/low patterns":"In range \u00b7 no modification";
     const affected=[...new Set([...seg.high_hours,...seg.low_hours])].sort();
-    const step=seg.change===0?"\u2212":(seg.change>0?"+":"")+fmt(seg.change,2);
+    const step=seg.change===0?"\u2212":(seg.change>0?"+":"")+fmt(seg.change,2)+" ("+(stepsOf(seg)>0?"+":"")+stepsOf(seg)+")";
     return `<article class="explain-card"><div><div class="range">${esc(clockText(seg.start))}–${esc(clockText(seg.end))}</div><p>Recorded ${esc(fmt(seg.original_rate,2))} U/h</p></div><div><div class="action ${esc(seg.action)}">${esc(action)} · ${esc(step)} U/h (simulation)</div><p>${esc(seg.reason)}. ${affected.length?`Relevant hour(s): ${esc(affected.join(', '))}.`:"No flagged hour in this segment."}</p><p>Illustrative comparison: ${esc(fmt(seg.illustrative_rate,2))} U/h — not a pump setting.</p></div></article>`;
   }).join(""):`<p>No full recorded basal-rate pattern could be established. GLUCOLAB did not create a simulated schedule.</p>`;
   const ranged=p.segments.filter(s=>s.typical_glucose!=null);

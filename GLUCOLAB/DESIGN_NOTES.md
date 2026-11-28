@@ -41,3 +41,41 @@ Loading screen: blood drop removed; now a glucose trace draws itself while a glo
 
 ### 7.10
 Bottom action bar is sticky: it floats at the bottom of the screen while scrolling and settles in its normal place above the footer at the end of the page.
+
+### 7.11 Saved on this device
+Finished analyses are stored in the browser (IndexedDB database "glucolab"), keyed by first name + sensor + pump, max 12. A "Saved on this device" panel on the first screen lists them (Open / Delete), with a "Remember my analyses" switch, Export/Import backup (JSON) and Delete all. Nothing is sent to the server; no backend change. Restored analyses hide the food/insulin log panel (it needs the original files).
+
+### 7.12 Formula-based basal step
+Replaces the fixed ±0.05 U/h step. For a flagged segment (typical glucose out of range for ≥50% of it):
+`change = 0.5 × share_out_of_range × (typical − 120 mg/dL) ÷ (ISF × 5 h)`, ISF = 1800 ÷ TDD, TDD ≈ recorded daily basal ÷ 0.5.
+Limited to +15% / −25% of the current rate, rounded to the pump increment (0.025 U/h below 1 U/h, else 0.05), minimum one step. Implemented in `basal_step()` in `app.py`; tests in `tests/test_patterns.py`.
+Illustrative only: inspired by published automated-insulin-delivery practice, not a copy of any commercial algorithm, and not a dosing recommendation.
+
+### 7.13 Pump steps
+One pump step = 0.05 U/h (`PUMP_STEP_U_PER_H`); a range is never raised above 2.60 U/h (`MAX_RATE_U_PER_H`). The table shows the change as rate and steps, e.g. `+0.10 (+2)`. The "Saved on this device" panel now sits at the end of the first screen.
+
+### 7.14 Gentler steps
+Gain 0.5 → 0.3; caps +15%/−25% → +10%/−15%. UI falls back to change÷0.05 if an older server omits `steps`.
+
+### 7.15 Gain 0.3 → 0.2
+Only 20% of the calculated correction is applied.
+
+### 7.16 Website matches the console
+- Basal cap is +10% / −10% of the current rate; a rate whose 10% is below one 0.05 U/h step does not move (`basal_step`).
+- Sensor usage % (`sensor_usage_pct`) shown next to average glucose and estimated HbA1c; HbA1c is also estimated for shorter files (flagged "less certain"), the full 3-month rule still sets `estimated_hba1c_3m_enough_data`.
+- New "Your typical day" panel: in-range / high / low hour ranges from the AGP median profile.
+
+### 7.17 Polish
+- Food & insulin log panel only shows when the log switch was turned on in setup.
+- Sensor usage is a visible pill on the Average glucose and Estimated HbA1c cards (falls back to a client-side estimate if the server is older).
+- Meal timeline restyled: pill track, soft gradients, glowing gold windows, pill labels, tick marks, no scrollbar.
+
+### 7.20 Saved users in the top bar
+Most recent saved analysis per name (no repeated names) shown as chips in the middle of the nav; click opens it, the open one is highlighted. Nav stays unchanged when nothing is saved; hidden below 760px.
+
+## 7.21 – 7.23
+- 7.21: saved users appear in the nav bar as plain names separated by a faint `|`; one per name (most recent). Hidden when nothing is saved.
+- 7.22: the current user's name is shown in orange.
+- 7.23: "Saved on this device" is now a drawer. Click the GLUCOLAB logo or name to open it under the nav; click outside, press Escape, or open a saved analysis to close it. Works on the first screen and on results, in light and dark.
+- 7.24: the saved drawer is laid out horizontally: title on the left, analyses in one sideways-scrolling row, backup buttons on the right (stacked on phones).
+- 7.25: saved analyses are a left sidebar that slides in over the page (logo/name opens it; x, Escape or a click outside closes it).

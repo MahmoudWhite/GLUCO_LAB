@@ -181,23 +181,48 @@ def estimate_hba1c_last_3_months(frame: pd.DataFrame, unit: str) -> dict:
     A complete three-month date span is required; missing days are not imputed.
     """
     if frame.empty:
-        return {"value": None, "enough_data": False, "days_available": 0}
+        return {"value": None, "enough_data": False, "days_available": 0, "value_any": None, "usage_pct": 0.0}
     valid = frame.loc[frame["timestamp"].notna() & frame["glucose"].notna(), ["timestamp", "glucose"]].copy()
     if valid.empty:
-        return {"value": None, "enough_data": False, "days_available": 0}
+        return {"value": None, "enough_data": False, "days_available": 0, "value_any": None, "usage_pct": 0.0}
     latest = valid["timestamp"].max()
     earliest = valid["timestamp"].min()
     cutoff = latest - pd.DateOffset(months=3)
-    subset = valid.loc[valid["timestamp"] >= cutoff, "glucose"]
+    window = valid.loc[valid["timestamp"] >= cutoff]
+    subset = window["glucose"]
     span_days = int((latest.normalize() - earliest.normalize()).days) + 1
     enough_data = bool(not subset.empty and earliest <= cutoff)
+    usage = sensor_usage_pct(window["timestamp"])
     if not enough_data:
-        return {"value": None, "enough_data": False, "days_available": max(0, span_days)}
+        mean_any = float(subset.mean())
+        mg_any = mean_any * 18.0 if unit == "mmol/L" else mean_any
+        return {"value": None, "enough_data": False, "days_available": max(0, span_days),
+                "value_any": round((mg_any + 46.7) / 28.7, 2), "usage_pct": usage}
     mean = float(subset.mean())
     mgdl = mean * 18.0 if unit == "mmol/L" else mean
     value = round((mgdl + 46.7) / 28.7, 2)
     days_used = int((latest.normalize() - cutoff.normalize()).days) + 1
-    return {"value": value, "enough_data": True, "days_available": max(90, days_used)}
+    return {"value": value, "enough_data": True, "days_available": max(90, days_used),
+            "value_any": value, "usage_pct": usage}
+
+
+def sensor_usage_pct(timestamps: pd.Series) -> float:
+    """Share of the expected sensor readings that are present, in percent.
+
+    Time is cut into buckets of one reading interval (15 min for most LibreView files);
+    usage = buckets with at least one reading / buckets expected. Extra manual scans do not count twice.
+    """
+    times = pd.Series(timestamps).dropna().sort_values()
+    if len(times) < 2:
+        return 0.0
+    gaps = times.diff().dropna().dt.total_seconds() / 60
+    gaps = gaps[gaps > 0]
+    interval = min(15.0, max(1.0, float(gaps.median()))) if len(gaps) else 15.0
+    seconds = interval * 60
+    first = times.iloc[0].timestamp()
+    buckets = int(((times.map(pd.Timestamp.timestamp) - first) // seconds).nunique())
+    expected = (times.iloc[-1].timestamp() - first) // seconds + 1
+    return round(min(100.0, 100.0 * buckets / expected), 1)
 
 
 class LibreAnalyzer:
@@ -383,6 +408,9 @@ class LibreAnalyzer:
             "estimated_hba1c_3m": hba1c_3m["value"],
             "estimated_hba1c_3m_enough_data": hba1c_3m["enough_data"],
             "estimated_hba1c_3m_days_available": hba1c_3m["days_available"],
+            "estimated_hba1c_any": hba1c_3m.get("value_any"),
+            "estimated_hba1c_usage_pct": hba1c_3m.get("usage_pct"),
+            "sensor_usage_pct": sensor_usage_pct(selected["timestamp"]),
         }
         return {
             "unit": self.unit, "low": self.low, "high": self.high,
@@ -654,6 +682,61 @@ def integrated_daily_basal(segments: list[dict], rate_key: str) -> float | None:
     return round(total, 4) if next_start == 1440 else None
 
 
+
+# --- Basal step model -------------------------------------------------------------------
+# A proportional, bounded correction in the spirit of published automated-insulin-delivery
+# practice (not a copy of any one commercial algorithm):
+#   * insulin sensitivity from the "1800 rule":  ISF = 1800 / TDD  (mg/dL per unit)
+#   * TDD is estimated from the recorded basal (basal is assumed to be ~50 % of TDD)
+#   * the glucose error is measured from a closed-loop style target (120 mg/dL), weighted by the
+#     share of the segment that is out of range, spread over the insulin action time (DIA),
+#     damped by a gain < 1, then limited to a % of the current rate (asymmetric: smaller
+#     increases than decreases, because hypoglycemia is the more dangerous error)
+#   * the result is a whole number of pump steps (1 step = 0.05 U/h) and the rate never exceeds
+#     the pump's maximum basal rate for a range (2.60 U/h)
+BASAL_SHARE_OF_TDD = 0.50
+ISF_RULE = 1800.0
+INSULIN_ACTION_HOURS = 5.0
+TARGET_MGDL = 120.0
+CORRECTION_GAIN = 0.2
+MAX_INCREASE_PCT = 0.10
+MAX_DECREASE_PCT = 0.10
+MMOL_FACTOR = 18.0182
+PUMP_STEP_U_PER_H = 0.05    # one step on the pump
+MAX_RATE_U_PER_H = 2.60     # highest basal rate allowed for one range
+
+
+def pump_increment(rate: float) -> float:
+    """Pump step: +1 / -1 changes the rate by 0.05 U/h."""
+    return PUMP_STEP_U_PER_H
+
+
+def basal_step(baseline: float, typical_mgdl: float, weight: float, daily_basal: float | None) -> dict:
+    """Illustrative basal change (U/h) for one segment. Positive = more insulin."""
+    direction = 1 if typical_mgdl > TARGET_MGDL else -1
+    error = typical_mgdl - TARGET_MGDL
+    if daily_basal and daily_basal > 0:
+        tdd = daily_basal / BASAL_SHARE_OF_TDD
+        isf = ISF_RULE / tdd
+        raw = CORRECTION_GAIN * weight * error / (isf * INSULIN_ACTION_HOURS)
+    else:  # no usable daily total: fall back to a small fixed proportion of the current rate
+        tdd = isf = None
+        raw = direction * 0.10 * baseline * weight
+    cap = baseline * (MAX_INCREASE_PCT if direction > 0 else MAX_DECREASE_PCT)
+    limited = max(-cap, min(cap, raw))
+    inc = pump_increment(baseline)
+    # nearest step, never beyond the cap (a rate whose cap is below one pump step does not move)
+    steps = min(int(cap / inc + 1e-9), max(1, round(abs(limited) / inc)))
+    room = int((MAX_RATE_U_PER_H - baseline) / inc + 1e-9)   # whole steps left below the pump maximum
+    at_max = direction > 0 and room < 1
+    if direction > 0:
+        steps = max(0, min(steps, room))
+    delta = round(direction * steps * inc, 3)
+    return {"delta": delta, "raw": round(raw, 4), "cap": round(cap, 4), "capped": abs(raw) > cap,
+            "increment": inc, "steps": int(round(delta / inc)), "at_max": at_max, "tdd": None if tdd is None else round(tdd, 1),
+            "isf": None if isf is None else round(isf, 1), "error_mgdl": round(error, 1)}
+
+
 class BasalPatternReview:
     """Demonstrate the user's proposed threshold rules, *not* a dosing algorithm.
 
@@ -694,8 +777,9 @@ class BasalPatternReview:
             "rules": {
                 "typical_glucose": "Average of the aggregate-day median glucose (the bold line in the daily profile graph) across the rate segment, plus the share of the segment the line spends out of range",
                 "in_range": "Line mostly inside the target range (70\u2013180 mg/dL), or its average inside the range \u2192 no modification",
-                "above_range": "Average above the range AND line above it for at least half the segment \u2192 one illustrative +0.05 U/h step",
-                "below_range": "Average below the range AND line below it for at least half the segment \u2192 one illustrative \u22120.05 U/h step",
+                "above_range": "Average above the range AND line above it for at least half the segment \u2192 illustrative increase sized by the formula below (never more than +10 % of the current rate)",
+                "below_range": "Average below the range AND line below it for at least half the segment \u2192 illustrative decrease sized by the formula below (never more than \u221215 % of the current rate)",
+                "formula": "change = gain \u00d7 share_out_of_range \u00d7 (typical glucose \u2212 120 mg/dL) \u00f7 (ISF \u00d7 5 h), gain 0.2, ISF = 1800 \u00f7 TDD, TDD \u2248 recorded daily basal \u00f7 0.5, as whole pump steps (1 step = 0.05 U/h), never above 2.60 U/h per range",
                 "conflicts": "Above range together with repeated lows in the segment is flagged for review, without changing the illustrative rate",
             },
         }
@@ -789,6 +873,12 @@ class BasalPatternReview:
                     sum(v > high_limit for v in vals) / len(vals),
                     sum(v < low_limit for v in vals) / len(vals))
 
+        def _span(seg):
+            span_min = (seg["end_minute"] - seg["start_minute"]) % 1440
+            return span_min or 1440
+        recorded_daily = sum(float(seg["original_rate"]) * _span(seg) / 60.0 for seg in profile)
+        if sum(_span(seg) for seg in profile) != 1440:
+            recorded_daily = None  # incomplete day: do not estimate total daily dose from it
         for seg in profile:
             relevant = [hour_details[h] for h in segment_hours(seg["start_minute"], seg["end_minute"])]
             repeat_low_hours = [h["hour"] for h in relevant if h["repeated_low"]]
@@ -815,13 +905,28 @@ class BasalPatternReview:
                 action, highs, lows = "unchanged", [], []
                 in_share = max(0.0, 1 - share_above - share_below)
                 reason = f"Mostly within {span} ({in_share:.0%} of this range; typical {typical:.0f} {unit}) \u2014 no modification"
-            delta = 0.0 if action in {"conflict", "unchanged"} else (-0.05 if action == "low" else 0.05)
             baseline = float(seg["original_rate"])
-            if baseline + delta < 0:
-                action, delta = "conflict", 0.0
+            delta, calc = 0.0, None
+            if action in {"high", "low"}:
+                typical_mgdl = typical if unit == "mg/dL" else typical * MMOL_FACTOR
+                calc = basal_step(baseline, typical_mgdl, share_above if action == "high" else share_below, recorded_daily)
+                delta = calc["delta"]
+                if calc["at_max"]:
+                    action, delta = "unchanged", 0.0
+                    reason += f" \u2014 already at the pump maximum ({MAX_RATE_U_PER_H:.2f} U/h), no increase possible"
+                    calc = None
+                elif baseline + delta < 0:
+                    action, delta, calc = "conflict", 0.0, None
+                elif calc["steps"] == 0:
+                    action, delta, calc = "unchanged", 0.0, None
+                    reason += (f" \u2014 {MAX_INCREASE_PCT:.0%} of this rate is smaller than one pump step "
+                               f"({PUMP_STEP_U_PER_H:.2f} U/h): no change")
+                else:
+                    reason += (f" \u2192 {delta:+.3f} U/h (formula raw {calc['raw']:+.3f}"
+                               + (", limited to the safety cap" if calc["capped"] else "") + ")")
             info["segments"].append({
                 "start": clock(seg["start_minute"]), "end": clock(seg["end_minute"]),
-                "original_rate": round(baseline, 3), "change": round(delta, 2),
+                "original_rate": round(baseline, 3), "change": round(delta, 3), "steps": int(round(delta / PUMP_STEP_U_PER_H)), "calc": calc,
                 "illustrative_rate": round(baseline + delta, 3),
                 "action": action, "high_hours": highs, "low_hours": lows,
                 "typical_glucose": None if typical is None else round(typical, 1),
@@ -931,6 +1036,8 @@ def analyze_files(libre_file: bytes | BinaryIO, pump_file: bytes | BinaryIO, opt
     libre["summary"]["estimated_hba1c_3m"] = full_libre["summary"].get("estimated_hba1c_3m")
     libre["summary"]["estimated_hba1c_3m_enough_data"] = full_libre["summary"].get("estimated_hba1c_3m_enough_data")
     libre["summary"]["estimated_hba1c_3m_days_available"] = full_libre["summary"].get("estimated_hba1c_3m_days_available")
+    libre["summary"]["estimated_hba1c_any"] = full_libre["summary"].get("estimated_hba1c_any")
+    libre["summary"]["estimated_hba1c_usage_pct"] = full_libre["summary"].get("estimated_hba1c_usage_pct")
     # Pump summary is limited to the same period, but schedule/event extraction
     # still examines the source data inside that period in PumpAnalyzer.
     scoped_pump = PumpAnalyzer.__new__(PumpAnalyzer)
@@ -1102,7 +1209,8 @@ def analyze_libre_only(libre_file: bytes | BinaryIO) -> dict:
     full_libre = libre_obj.analyze(full_window)
     libre["all_daily"] = full_libre["all_daily"]
     libre["all_data_date_span"] = full_libre["all_data_date_span"]
-    for key in ("estimated_hba1c_3m", "estimated_hba1c_3m_enough_data", "estimated_hba1c_3m_days_available"):
+    for key in ("estimated_hba1c_3m", "estimated_hba1c_3m_enough_data", "estimated_hba1c_3m_days_available",
+                "estimated_hba1c_any", "estimated_hba1c_usage_pct"):
         libre["summary"][key] = full_libre["summary"][key]
     meals = build_meal_timeline(scoped)
     s = libre["summary"]

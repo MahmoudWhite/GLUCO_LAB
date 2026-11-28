@@ -18,8 +18,10 @@ from typing import BinaryIO
 
 import pandas as pd
 from fastapi import FastAPI, File, Form, UploadFile, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from device_imports import normalize_glucose, normalize_pump, ImportProblem, ALLOWED_EXTENSIONS
+from patient_greeting import extract_patient_first_name
+from log_sheet import export_log_sheet, LogSheetProblem
 
 ROOT = Path(__file__).resolve().parent
 MAX_CHART_POINTS = 12000
@@ -173,6 +175,31 @@ def date_string(ts) -> str | None:
     return ts.strftime("%Y-%m-%d %H:%M")
 
 
+def estimate_hba1c_last_3_months(frame: pd.DataFrame, unit: str) -> dict:
+    """Estimate from the latest three calendar months of the full uploaded file.
+
+    A complete three-month date span is required; missing days are not imputed.
+    """
+    if frame.empty:
+        return {"value": None, "enough_data": False, "days_available": 0}
+    valid = frame.loc[frame["timestamp"].notna() & frame["glucose"].notna(), ["timestamp", "glucose"]].copy()
+    if valid.empty:
+        return {"value": None, "enough_data": False, "days_available": 0}
+    latest = valid["timestamp"].max()
+    earliest = valid["timestamp"].min()
+    cutoff = latest - pd.DateOffset(months=3)
+    subset = valid.loc[valid["timestamp"] >= cutoff, "glucose"]
+    span_days = int((latest.normalize() - earliest.normalize()).days) + 1
+    enough_data = bool(not subset.empty and earliest <= cutoff)
+    if not enough_data:
+        return {"value": None, "enough_data": False, "days_available": max(0, span_days)}
+    mean = float(subset.mean())
+    mgdl = mean * 18.0 if unit == "mmol/L" else mean
+    value = round((mgdl + 46.7) / 28.7, 2)
+    days_used = int((latest.normalize() - cutoff.normalize()).days) + 1
+    return {"value": value, "enough_data": True, "days_available": max(90, days_used)}
+
+
 class LibreAnalyzer:
     """Historical CGM analysis based on the previous LibreView Record Type 0 code."""
 
@@ -262,12 +289,19 @@ class LibreAnalyzer:
         for event in selected_episodes:
             hypo_events_per_hour[event["start"].hour] += 1
 
-        grouped = selected.groupby(selected["timestamp"].dt.date)["glucose"]
-        daily = [{
-            "date": str(day), "mean": numeric_or_none(vals.mean()),
-            "min": numeric_or_none(vals.min()), "max": numeric_or_none(vals.max()),
-            "readings": int(len(vals)),
-        } for day, vals in grouped]
+        def summarize_daily(frame: pd.DataFrame) -> list[dict]:
+            grouped = frame.groupby(frame["timestamp"].dt.date)["glucose"]
+            return [{
+                "date": str(day), "mean": numeric_or_none(vals.mean()),
+                "min": numeric_or_none(vals.min()), "max": numeric_or_none(vals.max()),
+                "readings": int(len(vals)),
+                "below_pct": round(100 * float((vals < self.low).mean()), 1),
+                "in_range_pct": round(100 * float(((vals >= self.low) & (vals <= self.high)).mean()), 1),
+                "above_pct": round(100 * float((vals > self.high).mean()), 1),
+            } for day, vals in grouped]
+
+        daily = summarize_daily(selected)
+        all_daily = summarize_daily(self.data)
 
         # Preserve contiguous traces. The old global stride discarded 5-minute
         # samples and made points >20 minutes apart; the browser then drew no line.
@@ -327,6 +361,7 @@ class LibreAnalyzer:
 
         mean = float(values.mean())
         std = float(values.std()) if len(values) > 1 else None
+        hba1c_3m = estimate_hba1c_last_3_months(self.data, self.unit)
         summary = {
             "readings": int(len(selected)),
             "total_readings": int(len(self.data)),
@@ -345,6 +380,9 @@ class LibreAnalyzer:
             "above_pct": round(100 * float((values > self.high).mean()), 1),
             "low_readings": int((values < self.low).sum()),
             "hypo_episodes": len(selected_episodes),
+            "estimated_hba1c_3m": hba1c_3m["value"],
+            "estimated_hba1c_3m_enough_data": hba1c_3m["enough_data"],
+            "estimated_hba1c_3m_days_available": hba1c_3m["days_available"],
         }
         return {
             "unit": self.unit, "low": self.low, "high": self.high,
@@ -356,6 +394,12 @@ class LibreAnalyzer:
                         "episodes": hypo_events_per_hour[hour]}
                        for hour in range(24)],
             "daily": daily,
+            "all_daily": all_daily,
+            "all_data_date_span": {
+                "from": str(self.data["timestamp"].dt.date.min()),
+                "to": str(self.data["timestamp"].dt.date.max()),
+                "days_with_readings": int(self.data["timestamp"].dt.date.nunique()),
+            },
             "episodes": [{"started": date_string(ev["start"]),
                           "ended": date_string(ev["end"]),
                           "lowest": numeric_or_none(ev["lowest"]),
@@ -648,13 +692,11 @@ class BasalPatternReview:
                 "A glucose pattern alone cannot establish which insulin change is appropriate.",
             ],
             "rules": {
-                "high_day_cutoff_mg_dl": 200,
-                "average_cutoff_mg_dl": 200,
-                "two_days_above": "Daily mean for the hour >200 mg/dL on at least two distinct dates",
-                "overall_average": "Mean for the hour >=200 mg/dL in the available analysis window",
-                "repeat_low": "Distinct low-episode starts in the same clock hour on adjacent dates",
-                "same_segment": "Apply at most one illustrative 0.05 U/h step per rate segment",
-                "conflicts": "A simultaneous high and repeated-low signal is flagged for review, without changing the illustrative rate",
+                "typical_glucose": "Average of the aggregate-day median glucose (the bold line in the daily profile graph) across the rate segment, plus the share of the segment the line spends out of range",
+                "in_range": "Line mostly inside the target range (70\u2013180 mg/dL), or its average inside the range \u2192 no modification",
+                "above_range": "Average above the range AND line above it for at least half the segment \u2192 one illustrative +0.05 U/h step",
+                "below_range": "Average below the range AND line below it for at least half the segment \u2192 one illustrative \u22120.05 U/h step",
+                "conflicts": "Above range together with repeated lows in the segment is flagged for review, without changing the illustrative rate",
             },
         }
         if self.anchor is None:
@@ -727,12 +769,52 @@ class BasalPatternReview:
             info["warnings"].append(source["range_note"])
             return info
         info["warnings"].append(source["range_note"])
+        # Typical (median) glucose per half-hour, exactly as the aggregate-day graph
+        # draws its bold line (same minimum of 5 readings on at least 2 days).
+        data["half_hour"] = data["timestamp"].dt.hour * 2 + data["timestamp"].dt.minute // 30
+        bin_median = {}
+        for slot, grp in data.groupby("half_hour"):
+            if len(grp) >= 5 and grp["day"].nunique() >= 2:
+                bin_median[int(slot)] = float(grp["glucose"].median())
+        low_limit, high_limit = float(self.libre.low), float(self.libre.high)
+
+        def segment_profile(start_minute: int, end_minute: int):
+            """(typical, share_above, share_below) for the graph's median line in a segment."""
+            spans = [(start_minute, end_minute)] if start_minute < end_minute else [(start_minute, 1440), (0, end_minute)]
+            vals = [bin_median[s] for s in range(48)
+                    if s in bin_median and any(a <= s * 30 + 15 < b for a, b in spans)]
+            if not vals:
+                return None, 0.0, 0.0
+            return (sum(vals) / len(vals),
+                    sum(v > high_limit for v in vals) / len(vals),
+                    sum(v < low_limit for v in vals) / len(vals))
+
         for seg in profile:
             relevant = [hour_details[h] for h in segment_hours(seg["start_minute"], seg["end_minute"])]
-            highs = [h["hour"] for h in relevant if h["signal"] in {"high", "conflict"}]
-            lows = [h["hour"] for h in relevant if h["signal"] in {"low", "conflict"}]
-            # Do not resolve mixed high/low signals automatically; require manual review.
-            action = "conflict" if highs and lows else "low" if lows else "high" if highs else "unchanged"
+            repeat_low_hours = [h["hour"] for h in relevant if h["repeated_low"]]
+            typical, share_above, share_below = segment_profile(seg["start_minute"], seg["end_minute"])
+            seg_hours = [h["hour"] for h in relevant]
+            unit = self.libre.unit
+            span = f"{low_limit:g}\u2013{high_limit:g} {unit}"
+            # A step needs BOTH: the typical (mean) level is out of range, AND the graph's
+            # median line is out of range for most of the segment, in the same direction.
+            if typical is None:
+                action, highs, lows = "unchanged", [], []
+                reason = "Not enough glucose readings in this time range for a pattern \u2014 no modification"
+            elif typical > high_limit and share_above >= 0.5:
+                highs = seg_hours
+                lows = repeat_low_hours
+                # Do not resolve mixed high/low signals automatically; require manual review.
+                action = "conflict" if lows else "high"
+                reason = (f"Above {high_limit:g} for {share_above:.0%} of this range (typical {typical:.0f} {unit}), but repeated lows also occurred \u2014 requires clinical review"
+                          if lows else f"Above {high_limit:g} for {share_above:.0%} of this range (typical {typical:.0f} {unit})")
+            elif typical < low_limit and share_below >= 0.5:
+                action, highs, lows = "low", [], seg_hours
+                reason = f"Below {low_limit:g} for {share_below:.0%} of this range (typical {typical:.0f} {unit})"
+            else:
+                action, highs, lows = "unchanged", [], []
+                in_share = max(0.0, 1 - share_above - share_below)
+                reason = f"Mostly within {span} ({in_share:.0%} of this range; typical {typical:.0f} {unit}) \u2014 no modification"
             delta = 0.0 if action in {"conflict", "unchanged"} else (-0.05 if action == "low" else 0.05)
             baseline = float(seg["original_rate"])
             if baseline + delta < 0:
@@ -742,10 +824,9 @@ class BasalPatternReview:
                 "original_rate": round(baseline, 3), "change": round(delta, 2),
                 "illustrative_rate": round(baseline + delta, 3),
                 "action": action, "high_hours": highs, "low_hours": lows,
-                "reason": ("Conflicting glucose patterns — requires clinical review" if action == "conflict" else
-                           "Repeated low episodes on adjacent dates" if action == "low" else
-                           "High daily/overall hourly glucose pattern" if action == "high" else
-                           "No threshold pattern detected"),
+                "typical_glucose": None if typical is None else round(typical, 1),
+                "share_above": round(share_above, 3), "share_below": round(share_below, 3),
+                "reason": reason,
             })
         info["observed_daily_basal_u"] = integrated_daily_basal(info["segments"], "original_rate")
         info["illustrative_daily_basal_u"] = integrated_daily_basal(info["segments"], "illustrative_rate")
@@ -844,6 +925,12 @@ def analyze_files(libre_file: bytes | BinaryIO, pump_file: bytes | BinaryIO, opt
     scoped_libre.data = selected.reset_index(drop=True)
     window = TimeWindow("00:00", "00:00", "", "")
     libre = scoped_libre.analyze(window)
+    full_libre = libre_obj.analyze(window)
+    libre["all_daily"] = full_libre["all_daily"]
+    libre["all_data_date_span"] = full_libre["all_data_date_span"]
+    libre["summary"]["estimated_hba1c_3m"] = full_libre["summary"].get("estimated_hba1c_3m")
+    libre["summary"]["estimated_hba1c_3m_enough_data"] = full_libre["summary"].get("estimated_hba1c_3m_enough_data")
+    libre["summary"]["estimated_hba1c_3m_days_available"] = full_libre["summary"].get("estimated_hba1c_3m_days_available")
     # Pump summary is limited to the same period, but schedule/event extraction
     # still examines the source data inside that period in PumpAnalyzer.
     scoped_pump = PumpAnalyzer.__new__(PumpAnalyzer)
@@ -1009,6 +1096,14 @@ def analyze_libre_only(libre_file: bytes | BinaryIO) -> dict:
     scoped.unit, scoped.low, scoped.high = libre_obj.unit, libre_obj.low, libre_obj.high
     scoped.data = libre_obj.data.loc[libre_obj.data["timestamp"] >= cutoff].reset_index(drop=True)
     libre = scoped.analyze(TimeWindow("00:00", "00:00", "", ""))
+    # Calendar and 3-month estimate must use the FULL normalized upload,
+    # independently of the 14-day analysis scope.
+    full_window = TimeWindow("00:00", "00:00", "", "")
+    full_libre = libre_obj.analyze(full_window)
+    libre["all_daily"] = full_libre["all_daily"]
+    libre["all_data_date_span"] = full_libre["all_data_date_span"]
+    for key in ("estimated_hba1c_3m", "estimated_hba1c_3m_enough_data", "estimated_hba1c_3m_days_available"):
+        libre["summary"][key] = full_libre["summary"][key]
     meals = build_meal_timeline(scoped)
     s = libre["summary"]
     report = "\n".join([
@@ -1080,7 +1175,80 @@ async def pump_guide():
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "product": "GLUCOLAB", "api_schema": 3}
+    return {"status": "ok", "product": "GLUCOLAB", "api_schema": 4, "version": "2.16-log-sheet-export"}
+
+
+@app.post("/api/validate-upload")
+def validate_upload(file: UploadFile = File(...), kind: str = Form(...),
+                    sensor_device: str = Form(""), pump_device: str = Form("")):
+    """Validate the selected file with the same importers used by analysis.
+
+    A successful response confirms parsable timestamped glucose/basal rows, not
+    clinical correctness or verified pump settings. No data are stored.
+    """
+    try:
+        if kind not in {"sensor", "pump"}:
+            raise InputError("Select the sensor or pump file type.")
+        if not file.filename or Path(file.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+            raise InputError("Choose a supported CSV, TSV, XLSX, JSON, PDF or DOCX export.")
+        if file.size is not None and (file.size <= 0 or file.size > MAX_PUBLIC_FILE_BYTES):
+            raise InputError("File must be nonempty and at most 30 MB.")
+        first_name = extract_patient_first_name(file)
+        if kind == "sensor":
+            parsed, summary = normalize_glucose(file.file, file.filename, sensor_device)
+        else:
+            parsed, summary, _ = normalize_pump(file.file, file.filename, pump_device)
+        return JSONResponse({"ok": True, "message": "Compatible raw readings found: " + summary,
+                             "greeting_first_name": first_name},
+                            headers={"Cache-Control": "no-store"})
+    except (InputError, ImportProblem) as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=422,
+                            headers={"Cache-Control": "no-store"})
+    except Exception:
+        return JSONResponse({"ok": False, "message": "Could not validate this export. Check its raw data format."},
+                            status_code=422, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/export-log-sheet")
+def download_meal_log(libre_file: UploadFile = File(...), pump_file: UploadFile = File(...),
+                      start_date: str = Form(...), end_date: str = Form(...),
+                      sensor_device: str = Form(""), pump_device: str = Form("minimed600")):
+    """Export the supplied styled meal log; recorded events only, editable food blank.
+
+    Files are processed for this request and not saved. The template contains
+    formatting only; none of the user's example log's food or readings.
+    """
+    try:
+        try:
+            start=date.fromisoformat(start_date)
+            end=date.fromisoformat(end_date)
+        except ValueError as exc:
+            raise LogSheetProblem("Choose valid start and end dates.") from exc
+        if end<start or (end-start).days>30:
+            raise LogSheetProblem("Choose an inclusive date range of 1–31 days.")
+        if not pump_device.lower().startswith("minimed"):
+            raise LogSheetProblem("Automatic event-level carb and delivered-insulin export currently supports MiniMed CareLink CSV files only.")
+        for upload in (libre_file,pump_file):
+            if not upload.filename or Path(upload.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+                raise LogSheetProblem("Choose a supported device export for both sensor and pump.")
+            if upload.size is not None and (upload.size<=0 or upload.size>MAX_PUBLIC_FILE_BYTES):
+                raise LogSheetProblem("Each file must be nonempty and at most 30 MB.")
+        # Normalize the glucose readings exactly as analysis does, without any
+        # interpolation across missing periods.
+        normalized,_=normalize_glucose(libre_file.file,libre_file.filename,sensor_device)
+        pump_df=uploaded_csv(pump_file.file,{"date","time","basal rate (u/h)"},"Medtronic")
+        if not {"Bolus Volume Delivered (U)","BWZ Carb Input (grams)"}.issubset(pump_df.columns):
+            raise LogSheetProblem("The CareLink pump export needs explicit bolus-delivered and Bolus Wizard carbohydrate columns.")
+        out,rows,unit=export_log_sheet(pump_df,normalized,start,end,ROOT/"assets"/"log_style_template.xlsx")
+        filename=f"GLUCOLAB_log_{start.isoformat()}_to_{end.isoformat()}.xlsx"
+        return Response(out,media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition":f'attachment; filename="{filename}"',
+                                 "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"})
+    except (LogSheetProblem,InputError,ImportProblem) as exc:
+        return JSONResponse({"error":str(exc)},status_code=422,headers={"Cache-Control":"no-store"})
+    except Exception:
+        return JSONResponse({"error":"Could not build the log sheet. Use original, structured CareLink and Libre files."},
+                            status_code=422,headers={"Cache-Control":"no-store"})
 
 
 @app.post("/api/analyze")
@@ -1100,6 +1268,9 @@ def analyze_upload(libre_file: UploadFile = File(...), pump_file: UploadFile | N
             if upload.size is not None and upload.size > MAX_PUBLIC_FILE_BYTES:
                 return JSONResponse({"error":"Each file must be 30 MB or smaller."},
                                     status_code=413,headers={"Cache-Control":"no-store"})
+        # A name is optional; use explicit patient metadata only, preferring pump
+        # exports, then sensor exports. The analyzer itself remains unchanged.
+        patient_name = (extract_patient_first_name(pump_file) if mode == "both" else None) or extract_patient_first_name(libre_file)
         glucose_bytes,glucose_source=normalize_glucose(libre_file.file,libre_file.filename,sensor_device)
         if mode=="libre":
             output=analyze_libre_only(glucose_bytes)
@@ -1137,6 +1308,7 @@ def analyze_upload(libre_file: UploadFile = File(...), pump_file: UploadFile | N
                                    'message':('Recorded basal observations; no programming recommendation.'
                                               if not verified_vendor else
                                               'MiniMed candidate recorded basal review; not verified pump settings.')}
+        output['greeting_first_name'] = patient_name
         return JSONResponse(output,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
     except (InputError,ImportProblem) as exc:
         return JSONResponse({'error':str(exc)},status_code=422)

@@ -194,6 +194,31 @@ def _name(frame:pd.DataFrame, *alternatives: str) -> str | None:
     return None
 
 
+_FAST_ISO=('%Y-%m-%d %H:%M:%S','%Y-%m-%d %H:%M')
+_FAST_NUMERIC=tuple(f'%{a}{s}%{b}{s}%Y %H:%M{x}' for a,b in (('d','m'),('m','d')) for s in '/-.' for x in ('',':%S'))
+
+
+def _fast_datetimes(raw:pd.Series, day_first:bool):
+    """Vectorised parse for uniformly formatted timestamps (same result, much faster).
+
+    Returns None unless one strict format parses every row, so mixed or messy
+    columns still go through the original tolerant parser. Numeric dates respect
+    the caller's day-first / month-first choice.
+    """
+    if len(raw)<200:
+        return None
+    wanted='%d' if day_first else '%m'
+    formats=_FAST_ISO+tuple(f for f in _FAST_NUMERIC if f.startswith(wanted))
+    for fmt in formats:
+        try:
+            out=pd.to_datetime(raw,format=fmt,errors='coerce',utc=False)
+        except (ValueError,TypeError):
+            continue
+        if out.notna().all():
+            return out
+    return None
+
+
 def _timestamp(frame:pd.DataFrame, *, day_first:bool=False) -> pd.Series:
     stamp=_name(frame,'Device Timestamp','Timestamp (YYYY-MM-DDThh:mm:ss)',
                 'Timestamp','Date and Time','Date/Time','Datetime','Date Time',
@@ -220,7 +245,9 @@ def _timestamp(frame:pd.DataFrame, *, day_first:bool=False) -> pd.Series:
         ambiguous=raw.str.match(r'^\s*(?:0?[1-9]|1[0-2])[/\-](?:0?[1-9]|1[0-2])[/\-]\d{4}')
         if ambiguous.any():
             raise ImportProblem('Ambiguous dates (e.g. 02/03/2026). Export ISO dates (YYYY-MM-DD) instead.')
-    parsed=pd.to_datetime(raw,format='mixed',errors='coerce',dayfirst=day_first,utc=False)
+    parsed=_fast_datetimes(raw,day_first)
+    if parsed is None:
+        parsed=pd.to_datetime(raw,format='mixed',errors='coerce',dayfirst=day_first,utc=False)
     try:
         if getattr(parsed.dt,'tz',None) is not None:
             parsed=parsed.dt.tz_localize(None)

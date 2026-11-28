@@ -2150,6 +2150,13 @@ body{background:var(--bg);font-family:var(--sans)}
 .saved-drawer .saved-tools{flex-direction:row;flex-wrap:wrap}
 .drawer-scrim{z-index:390}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open{transition:none}}
+:root:root:root:root:root:root[data-user] .brand .logo{background:var(--user-logo);color:#1B1405;transition:background-color .35s ease}
+.brand .logo{transition:background-color .35s ease}
+html[data-user]{--user-tint:color-mix(in srgb,var(--user-logo) 34%,transparent)}
+html[data-user][data-theme=dark]{--user-tint:color-mix(in srgb,var(--user-logo) 20%,transparent)}
+html[data-user]::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,var(--user-tint) 0,transparent 60%);transition:opacity .35s ease}
+.saved-head-row{display:flex;align-items:center;gap:10px}
+.saved-avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 12px "DejaVu Sans Mono",ui-monospace,monospace;color:#1B1405;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 12px -6px rgba(0,0,0,.45)}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
@@ -2824,7 +2831,7 @@ async function saveAnalysis(data){
   const key=[name.toLowerCase(),selectedSensor,pump].join("|");
   if(name)await Saved.del(["",selectedSensor,pump].join("|"));
   await Saved.put({key,name,sensor:selectedSensor,pump,mode,savedAt:Date.now(),data});
-  activeSavedKey=key;
+  activeSavedKey=key;setUserTheme(name);
   const rows=await Saved.all();
   for(const old of rows.slice(SAVE_LIMIT))await Saved.del(old.key);
   renderSaved();
@@ -2862,6 +2869,7 @@ async function renderSaved(){
   for(const r of rows){
     const card=document.createElement("div");card.className="saved-item";
     const t=document.createElement("b");t.textContent=savedTitle(r);
+    const head=document.createElement("div");head.className="saved-head-row";const av=document.createElement("span");av.className="saved-avatar";av.setAttribute("aria-hidden","true");av.textContent="-_-";av.style.background=userColor(r.name);head.append(av,t);
     const sub=document.createElement("small");
     const to=r.data?.libre?.summary?.to||"";
     sub.textContent=`Data up to ${String(to).slice(0,10)||"—"} · ${fmt(r.data?.libre?.summary?.readings,0)} readings · saved ${new Date(r.savedAt).toLocaleString()}`;
@@ -2870,7 +2878,7 @@ async function renderSaved(){
     open.addEventListener("click",()=>openSaved(r));
     const del=document.createElement("button");del.type="button";del.className="saved-btn danger";del.textContent="Delete";
     del.addEventListener("click",async()=>{await Saved.del(r.key);savedMsg("Deleted.");renderSaved();});
-    row.append(open,del);card.append(t,sub,row);list.append(card);
+    row.append(open,del);card.append(head,sub,row);list.append(card);
   }
 }
 function openSaved(r){
@@ -2888,9 +2896,17 @@ function openSaved(r){
   $("periodTitle").textContent+=` · restored from this device (saved ${new Date(r.savedAt).toLocaleDateString()})`;
   $("results").style.display="block";$("welcome").style.display="none";setSidebarCollapsed(true);
   window.scrollTo({top:0,left:0,behavior:"instant"});
-  activeSavedKey=r.key;renderSaved();setSavedDrawer(false);
+  activeSavedKey=r.key;renderSaved();setSavedDrawer(false);setUserTheme(r.name);
 }
-$("changeMode").addEventListener("click",()=>{activeSavedKey=null;renderSaved();});
+$("changeMode").addEventListener("click",()=>{activeSavedKey=null;clearUserTheme();renderSaved();});
+const USER_COLORS=["#F6A5C0","#8FC7F5","#A6E0B4","#C9A6F0","#F7B07A","#7FD8D0","#E58FA0","#9DB4F5","#B8D98A","#E3A0E0"];
+function userColor(name){let h=0;const t=String(name||"").trim().toLowerCase();for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return USER_COLORS[h%USER_COLORS.length];}
+function setUserTheme(name){
+  const n=String(name||"").trim();if(!n){clearUserTheme();return;}
+  const c=userColor(n),r=document.documentElement;
+  r.style.setProperty("--user-logo",c);r.dataset.user=n;
+}
+function clearUserTheme(){const r=document.documentElement;r.removeAttribute("data-user");r.style.removeProperty("--user-logo");}
 function setSavedDrawer(open){
   const panel=$("savedPanel"),brand=$("brandToggle"),scrim=$("drawerScrim");
   panel.classList.toggle("open",open);scrim.classList.toggle("open",open);

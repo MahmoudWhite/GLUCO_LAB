@@ -67,6 +67,8 @@ Open the following link (slower analysis):
 
 https://gluco-lab.onrender.com/
 
+{I recommend opening this on computers only}
+
 ## User Interface Features
 
 - Glucose sensor selection.

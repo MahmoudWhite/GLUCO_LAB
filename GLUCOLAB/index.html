@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>try{var _t=localStorage.getItem("glucolab-theme");document.documentElement.dataset.theme=_t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23F8B715%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Consolas%2Cmonospace%22%20font-size%3D%2230%22%20font-weight%3D%22900%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3E-_-%3C/text%3E%3C/svg%3E">
@@ -1965,7 +1965,8 @@ body{background:var(--bg);font-family:var(--sans)}
 :root:root .sidebar-toggle::before{display:none!important}
 :root:root .sidebar-toggle:hover{background:var(--chip)!important}
 :root:root .workspace.sidebar-collapsed .sidebar-toggle{margin-left:0;width:var(--handle-w);background:var(--glass2)!important;border:1px solid var(--edge)!important;border-left:0!important;border-radius:0 16px 16px 0;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
-:root:root .file-check.checking{font-size:0;color:transparent;border:2.5px solid var(--line);border-top-color:var(--gold);background:transparent;animation:fcspin .7s linear infinite}
+:root:root .file-check.checking{font-size:0;color:transparent;border:0;background:transparent;animation:none}
+:root:root .file-check.checking::before{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--gold);animation:fcspin .7s linear infinite}
 @keyframes fcspin{to{transform:rotate(360deg)}}
 :root:root .ls-card{background:none;border:0;box-shadow:none;padding:0;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;gap:10px}
 :root:root .ls-art{width:min(380px,76vw)}
@@ -2157,6 +2158,61 @@ html[data-user][data-theme=dark]{--user-tint:color-mix(in srgb,var(--user-logo) 
 html[data-user]::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,var(--user-tint) 0,transparent 60%);transition:opacity .35s ease}
 .saved-head-row{display:flex;align-items:center;gap:10px}
 .saved-avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 12px "DejaVu Sans Mono",ui-monospace,monospace;color:#1B1405;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 12px -6px rgba(0,0,0,.45)}
+/* 7.28 device versions: computer (1025+), iPad (561-1024), phone (up to 560) */
+html{-webkit-text-size-adjust:100%}
+button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(min-width:1025px){
+  .shell{max-width:1480px;margin-left:auto;margin-right:auto}
+}
+@media(max-width:1024px){
+  :root:root:root .nav{flex-wrap:wrap;row-gap:8px;height:auto;min-height:62px}
+  :root:root:root .nav-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}
+  :root:root:root .nav-status-row{flex-wrap:wrap;justify-content:flex-end}
+  .shell{padding-left:34px}
+  .saved-drawer{width:min(360px,88vw)}
+  :root:root:root .stat .v{font-size:clamp(24px,4vw,34px);overflow-wrap:anywhere}
+}
+@media(max-width:1024px) and (pointer:coarse){
+  .saved-btn,.theme-toggle,.change-mode,.nav-chip{min-height:44px}
+}
+@media(max-width:560px){
+  .shell{padding-left:13px;padding-right:13px}
+  :root:root:root .nav{margin-top:8px;padding:10px 12px;border-radius:26px}
+  :root:root:root .brand small{display:none}
+  :root:root:root .nav-actions{flex:1 1 100%;flex-direction:row;justify-content:space-between;align-items:center;gap:8px}
+  :root:root:root .nav-status-row{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap}
+  :root:root:root .change-mode{margin-left:auto;white-space:nowrap}
+  :root:root:root .stat .v{font-size:clamp(20px,6.4vw,28px);white-space:normal;overflow-wrap:anywhere}
+  :root:root:root .result-title{grid-template-columns:minmax(0,1fr)!important}
+  :root:root:root .result-title>.results-tools{grid-column:1;justify-content:flex-start;flex-wrap:wrap}
+  :root:root:root .result-title>.glucose-feedback{grid-column:1!important;grid-row:3!important;order:3}
+  :root:root:root .result-title>:first-child{grid-column:1!important;grid-row:1!important;order:1}
+  :root:root:root .result-title>.results-tools{grid-column:1!important;grid-row:2!important;order:2}
+  :root:root:root .blocktitle{flex-direction:column;align-items:flex-start;gap:10px}
+  .saved-drawer{width:100vw;border-radius:0 24px 24px 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .saved-drawer .saved-tools{flex-wrap:wrap}
+  :root:root:root .result-title{grid-template-columns:minmax(0,1fr)!important}
+  .tablewrap,.daytrack-wrap,.meal-timeline{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+/* 7.30 phone/iPad polish */
+@media(max-width:1024px){
+  :root:root:root .workspace .sidebar{display:block;grid-template-columns:minmax(0,1fr)}
+  :root:root:root .workspace .sidebar>.upload-card{width:auto;max-width:none}
+}
+@media(max-width:560px){
+  :root:root:root .hardware-top{flex-wrap:wrap;row-gap:6px;min-width:0}
+  :root:root:root .hardware-top .hardware-state{margin-left:auto;max-width:100%}
+  :root:root:root .hardware-top img,:root:root:root .hardware-top svg{max-width:100%;height:auto}
+}
+/* 7.31 phone/iPad: the side arrow tab becomes a plain button */
+@media(max-width:1024px){
+  :root:root:root:root .sidebar-toggle,:root:root:root:root .workspace.sidebar-collapsed .sidebar-toggle{position:static!important;z-index:auto;order:-1;grid-row:1;grid-column:1/-1;white-space:nowrap;justify-self:start;width:auto!important;height:44px!important;margin:0 0 12px!important;padding:0 18px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--glass2)!important;color:var(--ink)!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;font:600 14px/1 inherit;transform:none!important;left:auto!important;top:auto!important}
+  .sidebar-toggle .chevron{display:none!important}
+  :root:root:root .workspace.sidebar-collapsed .right{grid-row:2}
+  .sidebar-toggle::before{display:none!important}
+  .sidebar-toggle::after{content:"Hide upload panel";font-size:14px;font-weight:600}
+  .sidebar-toggle[aria-expanded="false"]::after{content:"Upload files"}
+}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
@@ -3295,7 +3351,7 @@ function drawTrend(){
     ctx.strokeStyle=P("tgt");ctx.stroke();
     ctx.fillStyle=P("tgtText");ctx.textAlign="right";ctx.font="bold 11px Segoe UI, Arial";ctx.fillText(text,left-9,y+4);
   }
-  for(let hr=0;hr<=24;hr+=(clockFormat==="12"&&width<580?6:3)){
+  for(let hr=0;hr<=24;hr+=(width<580?6:3)){
     const x=X(hr*60);
     ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.lineWidth=1;
     ctx.strokeStyle=P("grid2");ctx.setLineDash([2,5]);ctx.stroke();ctx.setLineDash([]);

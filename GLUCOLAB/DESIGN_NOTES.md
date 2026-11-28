@@ -81,3 +81,7 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - 7.25: saved analyses are a left sidebar that slides in over the page (logo/name opens it; x, Escape or a click outside closes it).
 - 7.26: opening a user's analysis changes the GLUCOLAB logo to that user's colour (chosen from their name) and adds a faint page tint; 'Change devices' brings back the original yellow logo.
 - 7.27: saved cards in the sidebar show the user's round -_- profile picture in their colour.
+- 7.28: device versions. Computer (1025px+): centred wide layout. iPad (561-1024px): wrapping top bar, space for the side tab, touch-sized buttons. Phone (up to 560px): two-row top bar, full-width saved sidebar, results header stacked, big numbers sized to fit, floating panel tab at the bottom-left, fewer chart axis labels.
+- 7.29: fixed the upside-down hover message on the spinning file-check ring (only the ring spins now, not the tooltip).
+- 7.30: phone/iPad polish. The upload sidebar was squeezed into two narrow columns on phone and iPad; it is now one full-width column. Device-card badges no longer poke out on phones. No horizontal scrolling at 360, 390, 768, 820 or 1180 px wide.
+- 7.31: on phone and iPad the floating arrow tab is replaced by a plain 'Upload files' / 'Hide upload panel' button at the top of the page. The computer version keeps the arrow tab.

@@ -79,3 +79,5 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - 7.23: "Saved on this device" is now a drawer. Click the GLUCOLAB logo or name to open it under the nav; click outside, press Escape, or open a saved analysis to close it. Works on the first screen and on results, in light and dark.
 - 7.24: the saved drawer is laid out horizontally: title on the left, analyses in one sideways-scrolling row, backup buttons on the right (stacked on phones).
 - 7.25: saved analyses are a left sidebar that slides in over the page (logo/name opens it; x, Escape or a click outside closes it).
+- 7.26: opening a user's analysis changes the GLUCOLAB logo to that user's colour (chosen from their name) and adds a faint page tint; 'Change devices' brings back the original yellow logo.
+- 7.27: saved cards in the sidebar show the user's round -_- profile picture in their colour.

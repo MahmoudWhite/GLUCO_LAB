@@ -102,3 +102,6 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - The 7.34 raw-XML edit (9th column) made Excel report the file as corrupted. `generate_xlsx` in `log_sheet.py` now loads `assets/log_style_template.xlsx` with openpyxl and writes the workbook with `wb.save()`, so the package is always valid.
 - Header colour is gold #FFC000; columns: Date, Reason / Meal Type, Time, BG Before, Carbs, Unites, BG After (2hrs), Meal info, Notes.
 - Dates use the hand-made style ("Wed Oct. 21"), always rotated; short days get taller rows so nothing is clipped.
+
+## 7.36 — Unique random user colours
+Each user (name) gets a random colour on first sight, stored in localStorage (glucolab_user_colors). No two users share a colour: unused palette colours first, then random pastels with distinct hues.

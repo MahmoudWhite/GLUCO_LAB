@@ -2238,7 +2238,7 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   :root:root:root .picker-hero{min-height:0;padding-bottom:6px;gap:12px}
   :root:root:root .picker-hero>*{margin-top:0;margin-bottom:0}
   :root:root:root .hardware-heading{gap:10px}
-  :root:root:root .picker-hero h1{font-size:clamp(28px,8.4vw,34px);line-height:1.12}
+  :root:root:root .picker-hero h1{font-size:clamp(34px,10.4vw,44px);line-height:1.1;letter-spacing:-.03em;max-width:none}
   :root:root:root .picker-hero p{font-size:14.5px}
   :root:root:root .picker-steps{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}
   :root:root:root .picker-steps::-webkit-scrollbar{display:none}
@@ -3104,7 +3104,31 @@ function openSaved(r){
 }
 $("changeMode").addEventListener("click",()=>{activeSavedKey=null;clearUserTheme();renderSaved();});
 const USER_COLORS=["#F6A5C0","#8FC7F5","#A6E0B4","#C9A6F0","#F7B07A","#7FD8D0","#E58FA0","#9DB4F5","#B8D98A","#E3A0E0"];
-function userColor(name){let h=0;const t=String(name||"").trim().toLowerCase();for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return USER_COLORS[h%USER_COLORS.length];}
+/* Each user (name) gets a random colour the first time they are seen. The choice is remembered on this device and
+   no two users ever share one: unused palette colours are picked first, then a random pastel whose hue is clearly
+   different from every colour already taken. */
+const USER_COLOR_KEY="glucolab_user_colors";
+let userColorMem={};
+function loadUserColors(){try{const v=JSON.parse(localStorage.getItem(USER_COLOR_KEY)||"{}");if(v&&typeof v==="object")userColorMem=Object.assign(v,userColorMem);}catch(e){}return userColorMem;}
+function saveUserColors(){try{localStorage.setItem(USER_COLOR_KEY,JSON.stringify(userColorMem));}catch(e){}}
+function colorHue(c){const m=/^hsl\((\d+)/.exec(c);if(m)return +m[1];const n=parseInt(c.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);if(!d)return 0;const h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return Math.round((h*60+360)%360);}
+function pickUserColor(used){
+  const free=USER_COLORS.filter(c=>!used.includes(c));
+  if(free.length)return free[Math.floor(Math.random()*free.length)];
+  const hues=used.map(colorHue);
+  for(let gap=30;gap>=1;gap-=3){
+    for(let i=0;i<60;i++){const h=Math.floor(Math.random()*360);
+      if(hues.every(u=>{const d=Math.abs(h-u);return Math.min(d,360-d)>=gap;}))return `hsl(${h} 70% 75%)`;}
+  }
+  let h=0;while(used.includes(`hsl(${h} 70% 75%)`))h++;return `hsl(${h} 70% 75%)`;
+}
+function userColor(name){
+  const k=String(name||"").trim().toLowerCase();
+  const reg=loadUserColors();
+  if(reg[k])return reg[k];
+  const c=pickUserColor(Object.values(reg));
+  reg[k]=c;saveUserColors();return c;
+}
 function setUserTheme(name){
   const n=String(name||"").trim();if(!n){clearUserTheme();return;}
   const c=userColor(n),r=document.documentElement;

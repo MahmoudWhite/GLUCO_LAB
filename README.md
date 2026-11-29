@@ -24,11 +24,11 @@ GLUCOLAB is an educational and exploratory software project and is not intended 
 
 Install the required Python library:
 
-    ##python -m pip install pandas
+    python -m pip install pandas
 
 Run the following command from the repository folder:
 
-    ##python "GLUCOLAB (console interface).py"
+    python "GLUCOLAB (console interface).py"
 
 ## Console Menu Options
 
@@ -51,11 +51,11 @@ Navigate to the GLUCOLAB folder:
 
 Install the required dependencies:
 
-    ##python -m pip install -r requirements.txt
+    python -m pip install -r requirements.txt
 
 Start the application:
 
-    ##python app.py
+    python app.py
 
 Open the following address in your browser(faster analysis):
 
@@ -93,9 +93,9 @@ The graphical version includes automated tests in the `tests` directory.
 
 To run the tests:
 
-    ##python -m pip install pytest httpx
+    python -m pip install pytest httpx
 
-    python -m pytest -q`
+    python -m pytest -q
 
     python -X utf8 -m pytest -v
 

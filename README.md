@@ -93,7 +93,7 @@ The graphical version includes automated tests in the `tests` directory.
 
 To run the tests:
 
-`python -m pip install pytest httpx`
+  ##`python -m pip install pytest httpx`
 
 `python -m pytest -q`
 
@@ -150,7 +150,8 @@ GLUCOLAB is an educational software project. It does not control insulin pumps a
 
 Personal patient data and identifiable medical records should not be uploaded to the GitHub repository.
 
-You can use the data available in `Data samples (real + generated)`
+You can use the data available in [Data folder](Data samples (real + generated)) 
+`includes my data and AI generated ones`
 
 Hope u like it.
      &

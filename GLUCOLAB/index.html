@@ -2296,6 +2296,53 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   :root:root:root #summaryCards .stat .v{margin:0;flex:0 0 auto;font-size:22px;font-weight:700;text-align:right;white-space:nowrap}
   :root:root:root .glucose-note,:root:root:root #friendlyNote{padding:18px 18px;line-height:1.6;font-size:14.5px}
 }
+@media(max-width:560px){
+  /* device cards: same layout for every card (logo left, format badge top-right, name, maker) */
+  :root:root:root .hardware-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  :root:root:root .hardware-choice{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px 14px 16px;min-width:0}
+  :root:root:root .hardware-choice .hardware-top{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px;min-height:44px;margin:0;padding:0}
+  :root:root:root .hardware-choice .hardware-top>:not(.hardware-state){flex:1 1 0;min-width:0;max-width:none!important;display:flex;align-items:center;justify-content:flex-start;height:44px}
+  :root:root:root .hardware-choice .hardware-top>:not(.hardware-state) svg,:root:root:root .hardware-choice .hardware-top>:not(.hardware-state) img,:root:root:root .hardware-choice .hardware-top>svg,:root:root:root .hardware-choice .hardware-top>img{max-width:100%!important;max-height:40px!important;width:auto;height:auto;object-fit:contain}
+  :root:root:root .hardware-choice .hardware-state{position:static!important;flex:0 0 auto;margin:0!important;align-self:flex-start}
+  :root:root:root .hardware-choice .local-device-logo{margin:0!important;transform:none!important}
+  :root:root:root .hardware-choice>*:last-child{padding-right:26px}
+}
+@media(max-width:560px){
+  /* tables fit the phone; lists show they scroll */
+  :root:root:root .tablewrap table{width:100%;min-width:0;table-layout:auto}
+  :root:root:root .tablewrap th,:root:root:root .tablewrap td{padding:10px 8px;font-size:12.5px;white-space:normal;line-height:1.35}
+  :root:root:root .tablewrap th{font-size:10.5px;letter-spacing:.04em}
+  :root:root:root .tablewrap td:first-child{font-weight:700;white-space:nowrap}
+  :root:root:root .bar-list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent)}
+}
+@media(max-width:380px){
+  :root:root:root .brand{font-size:13px;letter-spacing:.06em;gap:7px}
+  :root:root:root .brand,:root:root:root .brand *{letter-spacing:.07em}
+  :root:root:root .brand .logo{width:30px;height:30px;flex-basis:30px;font-size:11px}
+  :root:root:root .nav{padding-right:8px}
+  :root:root:root .change-mode{padding:0 10px;font-size:12.5px}
+  :root:root:root .theme-toggle{width:36px!important;min-width:36px;height:36px!important;min-height:36px;flex-basis:36px}
+  :root:root .selector-bottom .selection-continue{white-space:normal;font-size:12.5px;line-height:1.2;padding:9px 10px}
+  :root:root:root .picker-hero .eyebrow{font-size:10px;letter-spacing:.1em}
+}
+@media(min-width:700px) and (max-width:1024px){
+  :root:root:root #summaryCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+}
+@media(min-width:561px) and (max-width:1024px){
+  :root:root:root .hardware-choice .hardware-top{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px;min-height:44px;margin:0;padding:0}
+  :root:root:root .hardware-choice .hardware-top>:not(.hardware-state){flex:1 1 0;min-width:0;max-width:none!important;display:flex;align-items:center;justify-content:flex-start;height:44px}
+  :root:root:root .hardware-choice .hardware-top>:not(.hardware-state) svg,:root:root:root .hardware-choice .hardware-top>:not(.hardware-state) img,:root:root:root .hardware-choice .hardware-top>svg,:root:root:root .hardware-choice .hardware-top>img{max-width:100%!important;max-height:40px!important;width:auto;height:auto;object-fit:contain}
+  :root:root:root .hardware-choice .hardware-state{position:static!important;flex:0 0 auto;margin:0!important;align-self:flex-start}
+  :root:root:root .hardware-choice .local-device-logo{margin:0!important;transform:none!important}
+  :root:root:root .hardware-choice{min-width:0;overflow:hidden}
+}
+@media(max-width:560px){
+  /* upload panel opens as a full-screen sheet on the phone */
+  :root:root:root .workspace:not(.sidebar-collapsed) #uploadSidebar{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:100dvh;z-index:140;margin:0!important;border-radius:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(112px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));background:var(--bg,#F3E9D6);box-shadow:none;transform:none}
+  :root:root:root:root .workspace:not(.sidebar-collapsed) .sidebar-toggle{position:fixed!important;top:calc(14px + env(safe-area-inset-top));right:14px;left:auto!important;z-index:150;margin:0!important;height:44px!important;padding:0 18px!important;border-radius:999px}
+  .workspace:not(.sidebar-collapsed) .sidebar-toggle::after{content:"Close"}
+  body:has(.workspace:not(.sidebar-collapsed) #uploadSidebar){overflow:hidden}
+}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
@@ -3663,11 +3710,12 @@ function renderChronologicalTrace(){
   ctx.stroke();
   ctx.restore();
   ctx.font="11px Arial";ctx.textAlign="center";ctx.fillStyle=P("axis3");
-  for(let i=0;i<=4;i++){const t=minT+(maxT-minT)*i/4;ctx.fillText(new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),L+(R-L)*i/4,B+23);}
+  {const narrow=(R-L)<700;for(let i=0;i<=4;i+=narrow?2:1){const t=minT+(maxT-minT)*i/4;ctx.fillText(new Date(t).toLocaleString(undefined,narrow?{month:"short",day:"numeric"}:{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),L+(R-L)*i/4,B+23);}}
   ctx.font="10px Arial";ctx.textAlign="left";ctx.fillStyle=P("axis3");
+  let lastLabelX=-1e9;
   for(let i=1;i<dayStarts.length;i++){
     const x=X(dayStarts[i].epoch)+4;
-    if(x<R-35)ctx.fillText(new Date(dayStarts[i].epoch).toLocaleDateString(undefined,{month:"short",day:"numeric"}),x,T+12);
+    if(x<R-35&&x-lastLabelX>=58&&(lastLabelX=x,true))ctx.fillText(new Date(dayStarts[i].epoch).toLocaleDateString(undefined,{month:"short",day:"numeric"}),x,T+12);
   }
   canvas._plot={L,R,minT,maxT};
 }

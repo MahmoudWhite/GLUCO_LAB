@@ -92,3 +92,5 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - Calendar header stays on one row (‹ month ›); meal timeline fades at its clipped edge; stat cards 3 columns on iPad, 2 on phone.
 - 7.32b: iPad header also slim (no status pills, one row); phone in/below/above range cards sit in 3 columns.
 - 7.32c: phone stat cards become a calm list (label left, value right) so nothing is clipped.
+- 7.32d (full phone/iPad audit at 360/390/430/820, light + dark): device cards share one layout (logo left, format badge right, name, maker); tables fit the screen; readings chart axis labels no longer overlap; hourly lists fade at the bottom to show they scroll; 360px header and bottom bar fit; iPad stat cards 3 across and pump badges stay inside their cards.
+- 7.32e: on phones the upload panel opens as a full-screen sheet with a Close button.

@@ -1266,6 +1266,11 @@ async def public_web_headers(request: Request, call_next):
 
 
 
+@app.get("/history")
+async def history():
+    return FileResponse(ROOT / "history.html", media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/")
 async def index():
     return FileResponse(ROOT / "index.html", media_type="text/html", headers={"Cache-Control": "no-store"})

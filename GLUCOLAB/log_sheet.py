@@ -1,6 +1,6 @@
 """Generate a user-editable Excel meal log from explicit CareLink and Libre events.
 
-The log mirrors the supplied 8-column spreadsheet. Patient-authored Food/Meal
+The log mirrors the supplied 9-column spreadsheet. Patient-authored Food/Meal
 info is deliberately blank. Sensor glucose near event times and +2h are
 observations, not interpolated or predicted values.
 """
@@ -21,15 +21,14 @@ CT = 'http://schemas.openxmlformats.org/package/2006/content-types'
 PKGREL = 'http://schemas.openxmlformats.org/package/2006/relationships'
 q = lambda name: '{'+NS+'}'+name
 
-# Match GLUCOLAB's gold rounded-square logo in the generated Excel header.
-LOGO_HEADER_COLOR = 'FFF8B715'
+# Excel's standard gold (#FFC000) for the generated log header.
+LOGO_HEADER_COLOR = 'FFFFC000'
 
 REASON_CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Carb entry / bolus', 'Correction bolus', 'Low glucose (sensor)', 'Other']
 
 HEADERS = [
   'Date', 'Reason / Meal Type', 'Time', 'BG Before', 'Carbs', 'Unites',
-  'BG After (2hrs)',
-  'Meal info (~aproximatly every lunch and dinner has salad (with dressing{lemon juice, salt, and olive oil}) and sparkiling  water)',
+  'BG After (2hrs)', 'Meal info', 'Notes',
 ]
 
 class LogSheetProblem(ValueError):
@@ -185,7 +184,7 @@ def build_rows(pump,normalized_glucose,start,end,include_after_times=False):
     while day<=end:
         current=grouped.get(day,[])
         if not current:
-            rows.append([day.strftime('%a, %b %d %Y'),None,None,None,None,None,None,None])
+            rows.append([day.strftime('%a, %b %d %Y'),None,None,None,None,None,None,None,None])
             after_times.append(None)
             day+=timedelta(days=1)
             continue
@@ -199,7 +198,7 @@ def build_rows(pump,normalized_glucose,start,end,include_after_times=False):
             rows.append([day.strftime('%a, %b %d %Y') if i==0 else None,
                          ev['kind'],(t.hour*3600+t.minute*60+t.second)/86400,
                          bg, f"{ev['carbs']:g} g" if ev['carbs'] is not None else None,
-                         ev['insulin'],after,None])
+                         ev['insulin'],after,None,None])
         day+=timedelta(days=1)
     return (rows,unit,after_times) if include_after_times else (rows,unit)
 
@@ -229,6 +228,20 @@ def generate_xlsx(rows:list[list],template_path:Path,after_times=None):
         area=sheet.find(q('sheetData'))
         prototypes=list(area)
         header,begin,middle,ending=prototypes[0],prototypes[1],prototypes[2],prototypes[7]
+        for proto in prototypes[:8]:
+            cells=[c for c in proto if c.tag==q('c')]
+            last=cells[-1]
+            extra=copy.deepcopy(last)
+            ref=extra.get('r','H1');extra.set('r','I'+''.join(x for x in ref if x.isdigit()))
+            proto.append(extra)
+            if proto.get('spans'):proto.set('spans','1:9')
+        cols=sheet.find(q('cols'))
+        if cols is not None:
+            tail=[c for c in cols if c.get('min')=='9'][0]
+            tail.set('min','10')
+            nine=copy.deepcopy([c for c in cols if c.get('min')=='8'][0])
+            nine.set('min','9');nine.set('max','9');nine.set('width','24.7109375')
+            cols.insert(list(cols).index(tail),nine)
         for r in list(area):area.remove(r)
         header=copy.deepcopy(header)
         for j,cell in enumerate(header):
@@ -299,7 +312,7 @@ def generate_xlsx(rows:list[list],template_path:Path,after_times=None):
                 ET.SubElement(note,q('formula1')).text='TRUE'
         dv.set('count',str(len(dv)))
         dim=sheet.find(q('dimension'))
-        if dim is not None:dim.set('ref',f'A1:H{len(rows)+1}')
+        if dim is not None:dim.set('ref',f'A1:I{len(rows)+1}')
         # Keep source header, row styles, conditional formatting, and widths.
         # Only recolor the template's header fill (identified by row-one styles).
         styles=ET.fromstring(original.read('xl/styles.xml'))

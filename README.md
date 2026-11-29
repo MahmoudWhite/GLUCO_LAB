@@ -103,9 +103,8 @@ Testing covers data import, glucose analysis, pump data processing, device selec
 
 Synthetic sample files should be used for testing.
 
-     ## Testing Results
-
-          [View Detailed Testing Results](TEST_RESULTS.md)
+  ## Testing Results
+  [View Detailed Testing Results](TEST_RESULTS.md)
 
 ## Technologies Used
 

@@ -85,3 +85,10 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - 7.29: fixed the upside-down hover message on the spinning file-check ring (only the ring spins now, not the tooltip).
 - 7.30: phone/iPad polish. The upload sidebar was squeezed into two narrow columns on phone and iPad; it is now one full-width column. Device-card badges no longer poke out on phones. No horizontal scrolling at 360, 390, 768, 820 or 1180 px wide.
 - 7.31: on phone and iPad the floating arrow tab is replaced by a plain 'Upload files' / 'Hide upload panel' button at the top of the page. The computer version keeps the arrow tab.
+
+## 7.32 phone/iPad polish
+- Phone header is one slim pill row (logo, appearance toggle, Change devices); status pills and user chips are hidden on phone, and the header stays at the top while scrolling. Looks match the computer header.
+- Phone picker: decorative preview chart removed, tighter heading, sensor cards visible sooner; bottom setup bar is one row (12h/24h + continue button).
+- Calendar header stays on one row (‹ month ›); meal timeline fades at its clipped edge; stat cards 3 columns on iPad, 2 on phone.
+- 7.32b: iPad header also slim (no status pills, one row); phone in/below/above range cards sit in 3 columns.
+- 7.32c: phone stat cards become a calm list (label left, value right) so nothing is clipped.

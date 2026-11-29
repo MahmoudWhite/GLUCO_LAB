@@ -2173,7 +2173,8 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   :root:root:root .stat .v{font-size:clamp(24px,4vw,34px);overflow-wrap:anywhere}
 }
 @media(max-width:1024px) and (pointer:coarse){
-  .saved-btn,.theme-toggle,.change-mode,.nav-chip{min-height:44px}
+  .saved-btn,.change-mode,.nav-chip{min-height:44px}
+  .theme-toggle{min-height:0}
 }
 @media(max-width:560px){
   .shell{padding-left:13px;padding-right:13px}
@@ -2212,6 +2213,88 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   .sidebar-toggle::before{display:none!important}
   .sidebar-toggle::after{content:"Hide upload panel";font-size:14px;font-weight:600}
   .sidebar-toggle[aria-expanded="false"]::after{content:"Upload files"}
+}
+/* 7.32 phone/iPad: slim header like the computer one, calmer picker, tidy rows */
+@media(max-width:1024px){
+  :root:root:root .nav{flex-wrap:nowrap;align-items:center;min-height:0;padding:8px 12px;gap:10px}
+  :root:root:root .nav-actions{flex:0 1 auto;flex-wrap:nowrap;gap:8px;align-items:center}
+  :root:root:root .nav-status-row{flex-wrap:nowrap;gap:8px;align-items:center}
+  :root:root:root .stats,:root:root:root .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  :root:root:root .stats,:root:root:root .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  :root:root:root .nav{margin-top:6px;padding:6px 10px 6px 8px;border-radius:999px;position:sticky;top:6px;z-index:60}
+  :root:root:root .nav-actions{flex:0 0 auto;margin-left:auto}
+  :root:root:root .nav-status-row{flex:0 0 auto}
+  :root:root:root .nav .navpill,:root:root:root .nav #modePill,:root:root:root .nav .step-pill,:root:root:root .nav-users{display:none!important}
+  :root:root:root .brand{min-width:0;gap:9px;font-size:15px}
+  :root:root:root .brand .logo{width:34px;height:34px;flex:0 0 34px;font-size:12px}
+  :root:root:root .change-mode{margin:0;padding:0 12px;min-height:36px;font-size:13px}
+  :root:root:root .theme-toggle{width:40px!important;min-width:40px;height:40px!important;min-height:40px;flex:0 0 40px;padding:0;border-radius:50%;aspect-ratio:1/1}
+  /* hero: no decorative preview chart, content first */
+  :root:root:root .picker-hero .monitor{display:none}
+  :root:root:root .picker-hero{min-height:0;padding-bottom:6px;gap:12px}
+  :root:root:root .picker-hero>*{margin-top:0;margin-bottom:0}
+  :root:root:root .hardware-heading{gap:10px}
+  :root:root:root .picker-hero h1{font-size:clamp(28px,8.4vw,34px);line-height:1.12}
+  :root:root:root .picker-hero p{font-size:14.5px}
+  :root:root:root .picker-steps{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}
+  :root:root:root .picker-steps::-webkit-scrollbar{display:none}
+  :root:root:root .picker-step{white-space:nowrap}
+  :root:root:root .hardware-heading p{display:none}
+  /* bottom setup bar: slim, clock toggle + one button on one row */
+  :root:root .selector-bottom{width:calc(100% - 20px);bottom:calc(10px + env(safe-area-inset-bottom));padding:8px;border-radius:999px;flex-wrap:nowrap;flex-direction:row;align-items:center;gap:8px}
+  :root:root .selector-bottom .selection-summary{display:none}
+  :root:root .selector-bottom .selector-actions{flex:1 1 auto;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;width:100%;min-width:0}
+  :root:root .selector-bottom .selection-log-switch[disabled]{display:none}
+  :root:root .selector-bottom .selection-continue{flex:1 1 auto;min-width:0;width:auto;padding:12px 14px;white-space:nowrap;line-height:1.2;font-size:13.5px;padding-left:10px;padding-right:10px}
+  :root:root:root:root .selector-bottom{background:color-mix(in srgb,var(--bar,#fff) 94%,transparent)}
+  .device-picker{padding-bottom:96px}
+  /* calendar header: one row */
+  :root:root:root .calendar-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+  :root:root:root .calendar-toolbar>button{padding:0 12px;min-height:40px;white-space:nowrap}
+  :root:root:root .calendar-toolbar>button:first-child{font-size:0}
+  :root:root:root .calendar-toolbar>button:first-child::before{content:"‹";font-size:20px}
+  :root:root:root .calendar-toolbar>button:last-child{font-size:0}
+  :root:root:root .calendar-toolbar>button:last-child::before{content:"›";font-size:20px}
+  :root:root:root .calendar-month-navigation{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+  :root:root:root .calendar-month-navigation select{max-width:100%}
+  /* meal timeline: fade hint on the clipped edge */
+  :root:root:root .timeline-scroll{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+}
+@media(max-width:1024px){
+  :root:root:root .nav .navpill,:root:root:root .nav #modePill,:root:root:root .nav .step-pill,:root:root:root .nav-users{display:none!important}
+  :root:root:root .nav .brand small{display:none}
+  :root:root:root .change-mode{white-space:nowrap;margin-left:0}
+}
+@media(max-width:560px){
+  :root:root:root .range-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  :root:root:root .range-meta>*{padding:12px 10px;min-width:0}
+  :root:root:root .range-meta>* strong,:root:root:root .range-meta>* b{font-size:20px}
+}
+@media(max-width:1024px){
+  :root:root:root .theme-toggle{width:40px!important;min-width:40px;height:40px!important;min-height:40px;flex:0 0 40px;padding:0;border-radius:50%;aspect-ratio:1/1}
+  :root:root:root .change-mode{border-radius:999px}
+}
+@media(max-width:560px){
+  /* results: keep the numbers, drop the small print */
+  :root:root:root #periodTitle{display:none}
+  :root:root:root .stat .sub,:root:root:root .stat .usage-pill{display:none}
+  :root:root:root .stat{padding:16px 16px 14px}
+  :root:root:root .stat .k{font-size:11px}
+  :root:root:root .range-meta small{display:none}
+  :root:root:root .stat .v{font-size:clamp(19px,5.6vw,24px);white-space:nowrap}
+  :root:root:root .typical-day .typical-summary,:root:root:root .typical-day>p{display:none}
+}
+@media(max-width:560px){
+  /* results numbers as a calm list: label left, value right */
+  :root:root:root #summaryCards{display:flex!important;flex-direction:column;gap:10px;margin-top:6px}
+  :root:root:root #summaryCards .stat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;min-height:0;border-radius:22px;width:auto}
+  :root:root:root #summaryCards .stat .k{margin:0;font-size:11.5px;letter-spacing:.09em;flex:1 1 auto;min-width:0}
+  :root:root:root #summaryCards .stat .v{margin:0;flex:0 0 auto;font-size:22px;font-weight:700;text-align:right;white-space:nowrap}
+  :root:root:root .glucose-note,:root:root:root #friendlyNote{padding:18px 18px;line-height:1.6;font-size:14.5px}
 }
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}

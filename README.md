@@ -57,13 +57,13 @@ Start the application:
 
     python app.py
 
-Open the following address in your browser(faster analysis):
+Open the following address in your browser `(faster analysis, local website only)`:
 
 http://127.0.0.1:8000
 
-OR
+`OR`
 
-Open the following link (slower analysis):
+Open the following link `(slower analysis, public website running on a server)`:
 
 https://gluco-lab.onrender.com/
 

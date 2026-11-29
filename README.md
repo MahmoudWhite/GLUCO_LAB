@@ -7,7 +7,7 @@ GLUCOLAB is a Python-based glucose data analysis application designed to import,
 The project includes two versions:
 
 - Console Interface (CLI)
-- Graphical User Interface (GUI)
+- User Interface (UI)
 
 GLUCOLAB is an educational and exploratory software project and is not intended to provide clinical dosing recommendations or replace professional medical advice.
 
@@ -97,9 +97,15 @@ To run the tests:
 
 `python -m pytest -q`
 
+`python -X utf8 -m pytest -v`
+
 Testing covers data import, glucose analysis, pump data processing, device selection, graphical interface functionality and error handling.
 
 Synthetic sample files should be used for testing.
+
+     ## Testing Results
+
+          [View Detailed Testing Results](TEST_RESULTS.md)
 
 ## Technologies Used
 
@@ -137,10 +143,8 @@ Responsibilities:
 - Software testing and debugging.
 - GitHub repository management.
 - Project documentation.
-- 
-## Testing Results
 
-[View Detailed Testing Results](TEST_RESULTS.md)
+  
 ## Privacy and Medical Disclaimer
 
 GLUCOLAB is an educational software project. It does not control insulin pumps and must not be used to make independent medical or insulin dosing decisions.

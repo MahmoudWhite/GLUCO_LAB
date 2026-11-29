@@ -64,8 +64,9 @@ class ProfileAndTotalsTests(unittest.TestCase):
         result=analyze_files(a,b)
         p=result['pattern']
         self.assertAlmostEqual(p['observed_daily_basal_u'],18.1,places=3)
-        self.assertAlmostEqual(p['illustrative_daily_basal_u'],17.8,places=3)
-        self.assertAlmostEqual(p['illustrative_daily_difference_u'],-.3,places=3)
+        # The sample export is too sparse for a graph-based pattern, so nothing is modified.
+        self.assertAlmostEqual(p['illustrative_daily_basal_u'],18.1,places=3)
+        self.assertAlmostEqual(p['illustrative_daily_difference_u'],0.0,places=3)
         self.assertEqual(len(result['libre']['agp']['bins']),48)
         self.assertIn('Estimated 24-hour candidate total',result['report'])
         self.assertIn('Illustrative 24-hour total',result['report'])

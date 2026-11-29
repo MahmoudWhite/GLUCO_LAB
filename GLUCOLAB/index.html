@@ -2338,11 +2338,31 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
 }
 @media(max-width:560px){
   /* upload panel opens as a full-screen sheet on the phone */
-  :root:root:root .workspace:not(.sidebar-collapsed) #uploadSidebar{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:100dvh;z-index:140;margin:0!important;border-radius:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(112px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));background:var(--bg,#F3E9D6);box-shadow:none;transform:none}
-  :root:root:root:root .workspace:not(.sidebar-collapsed) .sidebar-toggle{position:fixed!important;top:calc(14px + env(safe-area-inset-top));right:14px;left:auto!important;z-index:150;margin:0!important;height:44px!important;padding:0 18px!important;border-radius:999px}
-  .workspace:not(.sidebar-collapsed) .sidebar-toggle::after{content:"Close"}
+  :root:root:root .workspace:not(.sidebar-collapsed) #uploadSidebar{position:fixed!important;inset:0!important;width:auto!important;max-width:none!important;height:100dvh;z-index:140;margin:0!important;border-radius:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));background:var(--bg,#F3E9D6);box-shadow:none;transform:none}
+  :root:root:root:root .workspace:not(.sidebar-collapsed) .sidebar-toggle{display:none!important}
+  :root:root .sheet-close{display:block;position:sticky;top:0;z-index:5;margin:0 0 14px auto;height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--solid,#fff);color:var(--ink,#111);font:700 15px/1 inherit;font-family:inherit;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
   body:has(.workspace:not(.sidebar-collapsed) #uploadSidebar){overflow:hidden}
 }
+@media(max-width:560px){
+  :root:root .selector-bottom .selection-log-switch{display:none!important}
+  :root:root .device-picker .hardware-section,:root:root .device-picker .picker-hero>*{animation:none!important;transform:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
+  :root:root:root .selector-bottom{position:fixed!important;left:10px!important;right:10px!important;width:auto!important;transform:none!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:130}
+  :root:root:root .selector-bottom .clock-toggle{flex:0 0 auto}
+  :root:root:root .selector-bottom .selection-continue{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.2}
+}
+.panel-head{display:flex;align-items:center;gap:10px}
+.panel-head .sectionhead{margin:0}
+.panel-collapse{display:none;flex:0 0 auto;width:22px;height:30px;padding:0;margin-right:-2px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:var(--gold,#b77708);cursor:pointer;place-items:center}
+.panel-collapse svg{width:14px;height:18px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:1025px){
+  :root:root:root:root .workspace:not(.sidebar-collapsed) .sidebar-toggle{display:none!important}
+  .workspace:not(.sidebar-collapsed) .panel-collapse{display:grid}
+}
+@media(max-width:1024px){
+  :root:root:root .workspace,:root:root:root .workspace.sidebar-collapsed{grid-template-columns:minmax(0,1fr)!important;gap:0}
+  :root:root:root .workspace .right,:root:root:root .workspace.sidebar-collapsed .right{grid-column:1}
+}
+@media(min-width:561px){.sheet-close{display:none!important}}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
@@ -2528,8 +2548,8 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   </header>
   <main class="workspace" id="workspace" hidden>
     <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-controls="uploadSidebar" aria-expanded="true" aria-label="Hide file upload panel" title="Hide file upload panel"><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" /></svg></button>
-    <section class="panel sidebar" id="uploadSidebar" aria-label="Analysis setup">
-      <h2 class="sectionhead" id="uploadHeading">Upload your files</h2>
+    <section class="panel sidebar" id="uploadSidebar" aria-label="Analysis setup"><button type="button" class="sheet-close" id="sheetClose" aria-label="Close upload panel">Close</button>
+      <div class="panel-head"><button type="button" class="panel-collapse" id="panelCollapse" aria-label="Hide file upload panel" title="Hide file upload panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19"/></svg></button><h2 class="sectionhead" id="uploadHeading">Upload your files</h2></div>
       <div class="upload-card"><div class="row-title"><div class="upload-icon libre-icon" id="sensorUploadIcon" aria-hidden="true"><svg class="libre-symbol" xmlns="http://www.w3.org/2000/svg" viewBox="116 74 233 235" aria-hidden="true" focusable="false">
 <path fill="#ffcf00" fill-rule="evenodd" d="M156 82 C185 101 215 138 216 165 C217 182 214 195 210 205 C233 176 268 155 292 157 C312 156 329 162 341 166 L313 223 C301 247 274 251 240 233 C260 246 264 266 253 285 C241 303 218 303 202 293 C190 284 188 269 188 252 C180 265 167 272 154 270 C134 268 121 251 122 230 C123 211 143 195 171 201 C141 189 127 176 127 155 C128 135 145 103 156 82 Z M224 245 C214 245 205 254 205 264 C205 274 213 282 223 283 C233 283 242 275 242 264 C242 253 234 245 224 245 Z"/>
 </svg></div><strong>Glucose sensor data</strong></div><p>Choose a raw, timestamped glucose data file (CSV, Excel, JSON, or structured document).</p><div class="file-row"><label class="file-button" for="libreFile">Choose file</label><input class="file-input" type="file" id="libreFile" accept=".csv,.tsv,.xlsx,.json,.pdf,.docx" aria-label="Select glucose sensor export" required><span id="libreName" class="file-name">No file selected</span></div><div class="upload-help"><a class="method-link" href="/?guide=libre" aria-label="Show method for downloading LibreView data">Show Method</a><span id="sensorFileCheck" class="file-check" tabindex="0" role="status" aria-label="No sensor file selected" data-message="Choose a sensor glucose file to continue.">?</span></div></div>
@@ -3986,6 +4006,8 @@ const r=document.getElementById("results");if(r){new MutationObserver(add).obser
   btns.forEach(b=>b.addEventListener("click",()=>{const r=radio(b.dataset.v);if(!r.checked){r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))}sync()}));
   radio("24").checked=true;updateSelection();sync();
 })();
+document.getElementById("sheetClose")?.addEventListener("click",()=>document.getElementById("sidebarToggle").click());
+document.getElementById("panelCollapse")?.addEventListener("click",()=>document.getElementById("sidebarToggle").click());
 </script>
 </body>
 </html>

@@ -22,7 +22,8 @@ PKGREL = 'http://schemas.openxmlformats.org/package/2006/relationships'
 q = lambda name: '{'+NS+'}'+name
 
 # Excel's standard gold (#FFC000) for the generated log header.
-LOGO_HEADER_COLOR = 'FFFFC000'
+LOGO_HEADER_COLORS = ['FFFFC000','FFF8B715','FFFFD966','FFA9D18E','FF9DC3E6','FFF4B183','FFC9A7EB','FFFF9EB5']
+LOGO_HEADER_COLOR = LOGO_HEADER_COLORS[0]  # default / logo gold
 
 REASON_CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Carb entry / bolus', 'Correction bolus', 'Low glucose (sensor)', 'Other']
 
@@ -172,6 +173,10 @@ def _low_events(readings,start,end,unit):
     return events
 
 
+def _day_label(day):
+    wd={'Mon':'Mon','Tue':'Tues','Wed':'Wed','Thu':'Thurs','Fri':'Fri','Sat':'Sat','Sun':'Sun'}[day.strftime('%a')]
+    return f"{wd} {day.strftime('%b')}. {day.day}"
+
 def build_rows(pump,normalized_glucose,start,end,include_after_times=False):
     readings,unit=glucose_readings(normalized_glucose,start,end)
     events=pump_events(pump,start,end)+_low_events(readings,start,end,unit)
@@ -184,7 +189,7 @@ def build_rows(pump,normalized_glucose,start,end,include_after_times=False):
     while day<=end:
         current=grouped.get(day,[])
         if not current:
-            rows.append([day.strftime('%a, %b %d %Y'),None,None,None,None,None,None,None,None])
+            rows.append([_day_label(day),None,None,None,None,None,None,None,None])
             after_times.append(None)
             day+=timedelta(days=1)
             continue
@@ -195,7 +200,7 @@ def build_rows(pump,normalized_glucose,start,end,include_after_times=False):
             after_sample=_after_two_hours(readings,t,include_time=True)
             after=after_sample[0] if after_sample else None
             after_times.append(after_sample[1] if after_sample else None)
-            rows.append([day.strftime('%a, %b %d %Y') if i==0 else None,
+            rows.append([_day_label(day) if i==0 else None,
                          ev['kind'],(t.hour*3600+t.minute*60+t.second)/86400,
                          bg, f"{ev['carbs']:g} g" if ev['carbs'] is not None else None,
                          ev['insulin'],after,None,None])
@@ -218,126 +223,89 @@ def _replace_cell(cell,val):
 
 
 def generate_xlsx(rows:list[list],template_path:Path,after_times=None):
-    """Recreate the supplied styled sheet using a sanitised XLSX template.
+    """Recreate the supplied styled sheet from the formatting-only XLSX template.
 
-    Only *style* components are shipped. Output contains no historical food
-    descriptions, comments, hidden cells, or shared strings from the source.
+    The workbook is written with openpyxl (valid by construction for Excel).
+    Only *style* comes from the template; no historical food descriptions,
+    comments, hidden cells or readings are carried over.
     """
-    with ZipFile(template_path) as original:
-        sheet=ET.fromstring(original.read('xl/worksheets/sheet1.xml'))
-        area=sheet.find(q('sheetData'))
-        prototypes=list(area)
-        header,begin,middle,ending=prototypes[0],prototypes[1],prototypes[2],prototypes[7]
-        for proto in prototypes[:8]:
-            cells=[c for c in proto if c.tag==q('c')]
-            last=cells[-1]
-            extra=copy.deepcopy(last)
-            ref=extra.get('r','H1');extra.set('r','I'+''.join(x for x in ref if x.isdigit()))
-            proto.append(extra)
-            if proto.get('spans'):proto.set('spans','1:9')
-        cols=sheet.find(q('cols'))
-        if cols is not None:
-            tail=[c for c in cols if c.get('min')=='9'][0]
-            tail.set('min','10')
-            nine=copy.deepcopy([c for c in cols if c.get('min')=='8'][0])
-            nine.set('min','9');nine.set('max','9');nine.set('width','24.7109375')
-            cols.insert(list(cols).index(tail),nine)
-        for r in list(area):area.remove(r)
-        header=copy.deepcopy(header)
-        for j,cell in enumerate(header):
-            if cell.tag==q('c') and j<len(HEADERS):_replace_cell(cell,HEADERS[j])
-        area.append(header)
-        merges=[];block_start=2
-        for idx, values in enumerate(rows):
-            n=idx+2
-            is_new=values[0] is not None
-            next_new=idx==len(rows)-1 or rows[idx+1][0] is not None
-            if is_new:
-                if n>block_start:merges.append((block_start,n-1))
-                block_start=n
-            r=copy.deepcopy(begin if is_new else ending if next_new else middle)
-            r.set('r',str(n))
-            for c in list(r):
-                if c.tag==q('c'):
-                    ref=c.attrib.get('r','A2');col=''.join(x for x in ref if x.isalpha())
-                    index=ord(col)-ord('A')
-                    c.set('r',f'{col}{n}')
-                    _replace_cell(c,values[index] if index<len(values) else None)
-            area.append(r)
-        if len(rows)>1 and (len(rows)+1)>block_start:merges.append((block_start,len(rows)+1))
-        merged=sheet.find(q('mergeCells'))
-        if merged is not None:
-            for child in list(merged):merged.remove(child)
-            for first,last in merges:
-                if last>first:ET.SubElement(merged,q('mergeCell'),{'ref':f'A{first}:A{last}'})
-            merged.set('count',str(len(merged)))
-        # Always provide an Excel dropdown for Reason / Meal Type, including
-        # blank rows below the currently generated events for future edits.
-        # The event categories are included so auto-filled values remain valid.
-        dv=sheet.find(q('dataValidations'))
-        if dv is None:
-            dv=ET.Element(q('dataValidations'))
-            # Per SpreadsheetML order, validations follow conditional formatting
-            # and precede hyperlinks/printOptions/pageMargins.
-            before={'hyperlinks','printOptions','pageMargins','pageSetup',
-                    'headerFooter','rowBreaks','colBreaks','drawing','legacyDrawing',
-                    'extLst'}
-            insertion=next((i for i,c in enumerate(sheet) if c.tag.rsplit('}',1)[-1] in before),len(sheet))
-            sheet.insert(insertion,dv)
-        for child in list(dv):dv.remove(child)
-        validation=ET.SubElement(dv,q('dataValidation'),{
-            'type':'list','allowBlank':'1','showDropDown':'0',
-            'showInputMessage':'1','showErrorMessage':'1',
-            'errorStyle':'stop','sqref':f'B2:B{max(500,len(rows)+1)}',
-            'promptTitle':'Reason / Meal Type',
-            'prompt':'Select a meal or recorded event category.',
-            'errorTitle':'Choose a category',
-            'error':'Please choose a value from the dropdown.'
-        })
-        ET.SubElement(validation,q('formula1')).text='"'+','.join(REASON_CATEGORIES)+'"'
-        # Show the *actual* glucose measurement time when the user selects
-        # a BG After cell, without changing the original eight-column layout
-        # or turning numeric glucose values into strings.
-        if after_times:
-            for offset, observed_at in enumerate(after_times):
-                if observed_at is None:
-                    continue
-                n=offset+2
-                note=ET.SubElement(dv,q('dataValidation'),{
-                    'type':'custom','allowBlank':'1','showInputMessage':'1',
-                    'showErrorMessage':'0','sqref':f'G{n}',
-                    'promptTitle':'Actual glucose reading time',
-                    'prompt':pd.Timestamp(observed_at).strftime('%d %b %Y, %I:%M:%S %p')
-                })
-                ET.SubElement(note,q('formula1')).text='TRUE'
-        dv.set('count',str(len(dv)))
-        dim=sheet.find(q('dimension'))
-        if dim is not None:dim.set('ref',f'A1:I{len(rows)+1}')
-        # Keep source header, row styles, conditional formatting, and widths.
-        # Only recolor the template's header fill (identified by row-one styles).
-        styles=ET.fromstring(original.read('xl/styles.xml'))
-        cell_xfs=styles.find(q('cellXfs'))
-        fills=styles.find(q('fills'))
-        header_fill_ids={int(cell_xfs[int(c.get('s','0'))].get('fillId','0'))
-                         for c in header if c.tag==q('c')}
-        for fill_id in header_fill_ids:
-            pattern=fills[fill_id].find(q('patternFill'))
-            if pattern is not None and pattern.get('patternType')=='solid':
-                foreground=pattern.find(q('fgColor'))
-                if foreground is None:foreground=ET.SubElement(pattern,q('fgColor'))
-                foreground.attrib.clear()
-                foreground.set('rgb',LOGO_HEADER_COLOR)
-        out=BytesIO()
-        with ZipFile(out,'w',compression=ZIP_DEFLATED,compresslevel=6) as z:
-            for name in original.namelist():
-                if name=='xl/worksheets/sheet1.xml':
-                    data=ET.tostring(sheet,encoding='utf-8',xml_declaration=True)
-                elif name=='xl/styles.xml':
-                    data=ET.tostring(styles,encoding='utf-8',xml_declaration=True)
-                else:
-                    data=original.read(name)
-                z.writestr(name,data)
-        return out.getvalue()
+    from copy import copy
+    from openpyxl import load_workbook
+    from openpyxl.styles import Alignment, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    wb=load_workbook(template_path)
+    ws=wb.active
+    last_col=len(HEADERS)  # 9: A..I
+    def snapshot(row):
+        styles=[copy(ws.cell(row,c)._style) for c in range(1,9)]
+        styles.append(copy(styles[-1]))   # Notes column copies Meal info style
+        return styles
+    proto_header=snapshot(1)
+    proto_begin=snapshot(2)
+    proto_middle=snapshot(3)
+    proto_end=snapshot(8)
+    # The template's last-row BG After cell is unstyled (small, no border); reuse the Carbs/Units cell style.
+    proto_end[6]=copy(proto_end[5])
+    for rng in list(ws.merged_cells.ranges):ws.unmerge_cells(str(rng))
+    ws.delete_rows(2,max(ws.max_row,60))
+    ws.data_validations.dataValidation=[]
+    import random
+    gold=PatternFill('solid',fgColor=random.choice(LOGO_HEADER_COLORS))
+    for c,title in enumerate(HEADERS,start=1):
+        cell=ws.cell(1,c,title)
+        cell._style=copy(proto_header[c-1])
+        cell.fill=gold
+    ws.row_dimensions[1].height=56.25
+    # Rows belonging to one date are merged in column A.
+    blocks=[];start_idx=None
+    for idx,values in enumerate(rows):
+        if values[0] is not None:
+            if start_idx is not None:blocks.append((start_idx,idx-1))
+            start_idx=idx
+    if start_idx is not None:blocks.append((start_idx,len(rows)-1))
+    short={first+2 for first,last in blocks if last-first<6}
+    for idx,values in enumerate(rows):
+        n=idx+2
+        is_new=values[0] is not None
+        next_new=idx==len(rows)-1 or rows[idx+1][0] is not None
+        proto=proto_end if next_new else proto_begin if is_new else proto_middle
+        for c in range(1,last_col+1):
+            v=values[c-1] if c-1<len(values) else None
+            cell=ws.cell(n,c,v)
+            cell._style=copy(proto[c-1])
+            if c==7:cell.number_format='General'
+        ws.row_dimensions[n].height=18.75
+    for first,last in blocks:
+        if last>first:ws.merge_cells(start_row=first+2,start_column=1,end_row=last+2,end_column=1)
+    # Dates are rotated like the hand-made sheet; give short days enough
+    # height (about 80pt in total) so the rotated text is never cut off.
+    for first,last in blocks:
+        count=last-first+1
+        if count*18.75<80:
+            h=80/count
+            for r in range(first+2,last+3):ws.row_dimensions[r].height=h
+    ws.column_dimensions['I'].width=24.7109375
+    # Dropdown for Reason / Meal Type, including blank rows for future edits.
+    dv=DataValidation(type='list',formula1='"'+','.join(REASON_CATEGORIES)+'"',allow_blank=True,
+                      showInputMessage=True,showErrorMessage=True,errorStyle='stop',
+                      promptTitle='Reason / Meal Type',prompt='Select a meal or recorded event category.',
+                      errorTitle='Choose a category',error='Please choose a value from the dropdown.')
+    dv.add(f'B2:B{max(500,len(rows)+1)}')
+    ws.add_data_validation(dv)
+    # Show the actual glucose measurement time when a BG After cell is selected.
+    if after_times:
+        for offset,observed_at in enumerate(after_times):
+            if observed_at is None:continue
+            note=DataValidation(type='custom',formula1='TRUE',allow_blank=True,showInputMessage=True,
+                                showErrorMessage=False,promptTitle='Actual glucose reading time',
+                                prompt=pd.Timestamp(observed_at).strftime('%d %b %Y, %I:%M:%S %p'))
+            note.add(f'G{offset+2}')
+            ws.add_data_validation(note)
+    ws.freeze_panes='A2'
+    ws.sheet_view.selection[0].activeCell='A2';ws.sheet_view.selection[0].sqref='A2'
+    out=BytesIO();wb.save(out)
+    return out.getvalue()
 
 
 def export_log_sheet(pump:pd.DataFrame,glucose_bytes:bytes,start:date,end:date,template_path:Path):

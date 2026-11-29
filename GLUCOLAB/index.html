@@ -2390,7 +2390,6 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
     <div class="saved-tools"><button type="button" class="saved-btn" id="exportBackup">Export backup</button><label class="saved-btn" for="importBackup">Import backup</label><input type="file" id="importBackup" accept="application/json,.json" hidden><button type="button" class="saved-btn danger" id="clearSaved">Delete all</button></div>
     <div class="saved-msg" id="savedMsg" role="status"></div>
   </section>
-  <div id="publicBetaNotice" class="public-beta-note" hidden><b>Public beta:</b> Files are uploaded to a hosted server for temporary analysis. Do not upload identifiable medical records until the service has completed independent security/privacy review. Use de-identified or test files.</div>
   <section class="device-picker" id="devicePicker" aria-label="Select glucose sensor and insulin pump">
   <div class="picker-hero">
     <div class="eyebrow">WELCOME TO GLUCOLAB · YOUR DEVICE SETUP</div>
@@ -2975,7 +2974,6 @@ async function checkConnection(){
 // Public host messaging: retain unchanged local workflow on localhost.
 const glucolabHosted = location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname);
 if (glucolabHosted) {
-  document.getElementById("publicBetaNotice").hidden = false;
   const info = document.getElementById("privacyInfo");
   info.innerHTML = '<span class="small-icon" aria-hidden="true">ⓘ</span><div><b>Public beta — hosted analysis.</b> Your data files are transmitted to this website’s server, analyzed temporarily, and not intentionally saved to a database. Do not upload identifiable medical records until the site has undergone independent privacy/security review. Maximum 30 MB per file.</div>';
 }

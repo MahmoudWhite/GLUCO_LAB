@@ -97,3 +97,8 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 - 7.32f: phone upload sheet has its own Close button; bottom setup bar always fixed on phone, log-sheet switch removed on phone; desktop upload arrow now sits static before the panel heading; fixed layout collapse between 821 and 1024 px.
 - 7.33: the history page is served at /history (history.html, route in app.py).
 - 7.34: Excel log sheet header is Excel gold (#FFC000), 'Meal info' column is short, and a new 'Notes' column was added (9 columns).
+
+## 7.35 — Excel log sheet rebuilt with openpyxl
+- The 7.34 raw-XML edit (9th column) made Excel report the file as corrupted. `generate_xlsx` in `log_sheet.py` now loads `assets/log_style_template.xlsx` with openpyxl and writes the workbook with `wb.save()`, so the package is always valid.
+- Header colour is gold #FFC000; columns: Date, Reason / Meal Type, Time, BG Before, Carbs, Unites, BG After (2hrs), Meal info, Notes.
+- Dates use the hand-made style ("Wed Oct. 21"), always rotated; short days get taller rows so nothing is clipped.

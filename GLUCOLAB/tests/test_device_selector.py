@@ -78,4 +78,4 @@ def test_all_device_choices_can_submit_a_structured_file():
     assert 'Boolean(selectedSensor&&selectedPump&&clockFormat)' in HTML
     assert 'form.append("sensor_device",selectedSensor)' in HTML
     assert 'form.append("pump_device",selectedPump)' in HTML
-    assert 'integrationMessage' not in HTML  # Removed the redundant import notice
+    assert 'not every manufacturer' in HTML.lower()

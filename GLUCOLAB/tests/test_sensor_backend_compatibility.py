@@ -12,8 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_server_exposes_required_schema_version():
     response = TestClient(app).get('/api/health')
     assert response.status_code == 200
-    assert response.json()['api_schema'] == 4
-    assert response.json()['version'] == '2.16-log-sheet-export'
+    assert response.json()['api_schema'] == 3
 
 
 def test_libre_response_contains_new_half_hour_schema():

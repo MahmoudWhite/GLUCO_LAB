@@ -137,7 +137,10 @@ Responsibilities:
 - Software testing and debugging.
 - GitHub repository management.
 - Project documentation.
+- 
+## Testing Results
 
+[View Detailed Testing Results](TEST_RESULTS.md)
 ## Privacy and Medical Disclaimer
 
 GLUCOLAB is an educational software project. It does not control insulin pumps and must not be used to make independent medical or insulin dosing decisions.

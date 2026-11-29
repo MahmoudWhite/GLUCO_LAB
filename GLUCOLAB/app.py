@@ -1359,8 +1359,12 @@ def download_meal_log(libre_file: UploadFile = File(...), pump_file: UploadFile 
                                  "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"})
     except (LogSheetProblem,InputError,ImportProblem) as exc:
         return JSONResponse({"error":str(exc)},status_code=422,headers={"Cache-Control":"no-store"})
-    except Exception:
-        return JSONResponse({"error":"Could not build the log sheet. Use original, structured CareLink and Libre files."},
+    except Exception as exc:
+        import logging
+        logging.getLogger("uvicorn.error").exception("Log sheet export failed")
+        # Only the error class and a short message (no file contents) so a failure can be diagnosed.
+        detail=f"{type(exc).__name__}: {str(exc)[:120]}"
+        return JSONResponse({"error":f"Could not build the log sheet. Use original, structured CareLink and Libre files. ({detail})"},
                             status_code=422,headers={"Cache-Control":"no-store"})
 
 

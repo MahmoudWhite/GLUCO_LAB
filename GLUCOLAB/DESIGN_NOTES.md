@@ -105,3 +105,7 @@ Most recent saved analysis per name (no repeated names) shown as chips in the mi
 
 ## 7.36 — Unique random user colours
 Each user (name) gets a random colour on first sight, stored in localStorage (glucolab_user_colors). No two users share a colour: unused palette colours first, then random pastels with distinct hues.
+
+## 7.37 — Phone welcome label, clearer log-sheet error
+- Phone: the "WELCOME TO GLUCOLAB · YOUR DEVICE SETUP" pill is larger (12px) and sits directly below the header (hero top padding 62px → 12px); it still fits one line at 360px.
+- `/api/export-log-sheet`: unexpected failures are now logged and the message ends with the error class, e.g. "(FileNotFoundError: ...)", so the cause is visible.

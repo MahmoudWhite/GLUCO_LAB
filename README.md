@@ -143,6 +143,9 @@ Responsibilities:
 GLUCOLAB is an educational software project. It does not control insulin pumps and must not be used to make independent medical or insulin dosing decisions.
 
 Personal patient data and identifiable medical records should not be uploaded to the GitHub repository.
+
+You can use the data available in `Data samples (real + generated)`
+
 Hope u like it.
      &
 Thank you.-_-

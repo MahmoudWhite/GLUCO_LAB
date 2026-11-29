@@ -109,3 +109,4 @@ Each user (name) gets a random colour on first sight, stored in localStorage (gl
 ## 7.37 — Phone welcome label, clearer log-sheet error
 - Phone: the "WELCOME TO GLUCOLAB · YOUR DEVICE SETUP" pill is larger (12px) and sits directly below the header (hero top padding 62px → 12px); it still fits one line at 360px.
 - `/api/export-log-sheet`: unexpected failures are now logged and the message ends with the error class, e.g. "(FileNotFoundError: ...)", so the cause is visible.
+- 7.37b: the log sheet template is also embedded in log_template_data.py; the export works even if assets/log_style_template.xlsx is missing on the server (that was the cause of 'FileNotFoundError' on Render).

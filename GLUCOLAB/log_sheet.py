@@ -234,7 +234,14 @@ def generate_xlsx(rows:list[list],template_path:Path,after_times=None):
     from openpyxl.styles import Alignment, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
 
-    wb=load_workbook(template_path)
+    # Use the template file when present; otherwise the identical copy embedded in log_template_data.py,
+    # so the export still works if the assets folder was not uploaded to the server.
+    if template_path and Path(template_path).is_file():
+        wb=load_workbook(template_path)
+    else:
+        import base64
+        from log_template_data import TEMPLATE_B64
+        wb=load_workbook(BytesIO(base64.b64decode(TEMPLATE_B64)))
     ws=wb.active
     last_col=len(HEADERS)  # 9: A..I
     def snapshot(row):

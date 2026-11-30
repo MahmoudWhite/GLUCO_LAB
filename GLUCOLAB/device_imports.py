@@ -9,12 +9,19 @@ import csv
 import io
 import json
 import re
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 
 import pandas as pd
 
-ALLOWED_EXTENSIONS = frozenset({'.csv', '.tsv', '.xlsx', '.json', '.pdf', '.docx'})
+TABLE_EXTENSIONS = frozenset({'.csv', '.tsv', '.xlsx', '.json', '.pdf', '.docx'})
+# A .zip is accepted as a container of the table types above (e.g. the
+# Omnipod 5 / Glooko export, which is a folder of separate CSV files).
+ALLOWED_EXTENSIONS = TABLE_EXTENSIONS | {'.zip'}
 MAX_EXTRACTED_ROWS = 250_000
+MAX_FILE_BYTES = 30 * 1024 * 1024
+MAX_ZIP_MEMBERS = 80
+MAX_ZIP_UNCOMPRESSED_BYTES = 120 * 1024 * 1024
 
 
 class ImportProblem(ValueError):
@@ -51,6 +58,12 @@ def _header_score(row: list[str]) -> int:
                                 'glucosevalue')) or k in {'glucose','glucosemgdl',
                                 'glucosemmoll','value'} for k in keys)
     basal = any(k.startswith(('basalrate','deliveredbasalrate')) for k in keys)
+    # Glooko-style insulin tables (Omnipod 5 export): daily totals, boluses and
+    # basal segments. Recognised only so their real header row is used.
+    insulin = bool(keys & {'totalbasalu', 'totalbolusu', 'insulindeliveredu'}) or \
+        {'insulintype', 'rate', 'durationminutes'}.issubset(keys)
+    if timestamp and insulin and not (glucose or basal):
+        return 10
     if not timestamp or not (glucose or basal):
         return 0
     # Give priority to exact LibreView and CareLink headers over an unrelated
@@ -163,15 +176,61 @@ def _read_pdf(data:bytes) -> list[pd.DataFrame]:
         raise ImportProblem('Could not extract a data table from this PDF. Scanned charts and report summaries cannot be converted reliably into raw readings.') from exc
 
 
-def load_tables(file, filename:str) -> tuple[list[pd.DataFrame],str]:
+def expand_sources(sources) -> list[tuple[bytes,str]]:
+    """Turn uploaded (bytes, filename) pairs into table files.
+
+    A .zip is opened in memory and its supported table files are returned with
+    their path inside the archive (e.g. ``Insulin data/basal_data_1.csv``).
+    Nested archives, hidden/macOS metadata entries and oversized members are
+    skipped or refused; nothing is written to disk.
+    """
+    out=[]
+    for data,filename in sources:
+        ext=Path(filename or '').suffix.lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            raise ImportProblem('Supported structured file types: CSV, TSV, Excel (.xlsx), JSON, text-table PDF, Word (.docx), or a .zip of these.')
+        if not data:
+            continue
+        if len(data)>MAX_FILE_BYTES:
+            raise ImportProblem('Files must be under 30 MB. Export a smaller date range.')
+        if ext!='.zip':
+            out.append((data,filename))
+            continue
+        try:
+            archive=zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile as exc:
+            raise ImportProblem('The .zip file could not be opened. Re-download the export and try again.') from exc
+        with archive:
+            members=[m for m in archive.infolist() if not m.is_dir()]
+            if len(members)>MAX_ZIP_MEMBERS:
+                raise ImportProblem('The .zip contains too many files. Upload the device export folder only.')
+            total=0
+            for member in members:
+                path=PurePosixPath(member.filename.replace('\\','/'))
+                if any(part.startswith(('.','__MACOSX')) for part in path.parts):
+                    continue
+                if path.suffix.lower() not in TABLE_EXTENSIONS:
+                    continue
+                if member.file_size>MAX_FILE_BYTES:
+                    raise ImportProblem('A file inside the .zip is larger than 30 MB. Export a smaller date range.')
+                total+=member.file_size
+                if total>MAX_ZIP_UNCOMPRESSED_BYTES:
+                    raise ImportProblem('The .zip is too large once unpacked. Export a smaller date range.')
+                content=archive.read(member)
+                if content:
+                    out.append((content,str(path)))
+    if not out:
+        raise ImportProblem('The selected file is empty.')
+    return out
+
+
+def _tables_from_bytes(data:bytes, filename:str) -> tuple[list[pd.DataFrame],str]:
     ext=Path(filename or '').suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
+    if ext not in TABLE_EXTENSIONS:
         raise ImportProblem('Supported structured file types: CSV, TSV, Excel (.xlsx), JSON, text-table PDF, and Word (.docx).')
-    file.seek(0)
-    data=file.read()
     if not data:
         raise ImportProblem('The selected file is empty.')
-    if len(data)>30*1024*1024:
+    if len(data)>MAX_FILE_BYTES:
         raise ImportProblem('Files must be under 30 MB. Export a smaller date range.')
     if ext in {'.csv','.tsv'}:
         frames=_read_csv(data,ext)
@@ -184,6 +243,53 @@ def load_tables(file, filename:str) -> tuple[list[pd.DataFrame],str]:
     else:
         frames=_read_pdf(data)
     return [frame for frame in frames if not frame.empty],ext
+
+
+def load_tables(file, filename:str) -> tuple[list[pd.DataFrame],str]:
+    ext=Path(filename or '').suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ImportProblem('Supported structured file types: CSV, TSV, Excel (.xlsx), JSON, text-table PDF, and Word (.docx).')
+    file.seek(0)
+    data=file.read()
+    if not data:
+        raise ImportProblem('The selected file is empty.')
+    if ext=='.zip':
+        frames=[]
+        for content,name in expand_sources([(data,filename)]):
+            frames.extend(_tables_from_bytes(content,name)[0])
+        return frames,ext
+    return _tables_from_bytes(data,filename)
+
+
+def load_source_tables(sources) -> tuple[list[tuple[pd.DataFrame,str]],str]:
+    """Read every table from several uploaded files (zip archives expanded).
+
+    Returns (frame, source filename) pairs and a short format label. A file that
+    cannot be read is skipped when other files in the same upload are usable,
+    so one unrelated document in an export folder does not block the rest.
+    """
+    expanded=expand_sources(sources)
+    tagged=[]
+    problems=[]
+    for content,name in expanded:
+        try:
+            frames,_=_tables_from_bytes(content,name)
+        except ImportProblem as exc:
+            if len(expanded)==1:
+                raise
+            problems.append(str(exc))
+            continue
+        tagged.extend((frame,name) for frame in frames)
+    exts={Path(name).suffix.lower() for _,name in sources}
+    if '.zip' in exts:
+        label=f'.zip ({len(expanded)} files)'
+    elif len(expanded)>1:
+        label=f'{len(expanded)} files'
+    else:
+        label=Path(expanded[0][1]).suffix.lower()
+    if not tagged and problems:
+        raise ImportProblem(problems[0])
+    return tagged,label
 
 
 def _name(frame:pd.DataFrame, *alternatives: str) -> str | None:
@@ -219,6 +325,24 @@ def _fast_datetimes(raw:pd.Series, day_first:bool):
     return None
 
 
+_NUMERIC_DATE=re.compile(r'^\s*(\d{1,2})[/\-.](\d{1,2})[/\-.]\d{4}')
+
+
+def numeric_date_order(values) -> str | None:
+    """'dmy' or 'mdy' when the values prove it, 'conflict' if they disagree, else None."""
+    first_big=second_big=False
+    for value in values:
+        match=_NUMERIC_DATE.match(str(value))
+        if not match:
+            continue
+        a,b=int(match.group(1)),int(match.group(2))
+        first_big|=a>12 and b<=12
+        second_big|=b>12 and a<=12
+        if first_big and second_big:
+            return 'conflict'
+    return 'dmy' if first_big else 'mdy' if second_big else None
+
+
 def _timestamp(frame:pd.DataFrame, *, day_first:bool=False) -> pd.Series:
     stamp=_name(frame,'Device Timestamp','Timestamp (YYYY-MM-DDThh:mm:ss)',
                 'Timestamp','Date and Time','Date/Time','Datetime','Date Time',
@@ -244,7 +368,14 @@ def _timestamp(frame:pd.DataFrame, *, day_first:bool=False) -> pd.Series:
     if not day_first and not _name(frame,'Basal Rate (U/h)'):
         ambiguous=raw.str.match(r'^\s*(?:0?[1-9]|1[0-2])[/\-](?:0?[1-9]|1[0-2])[/\-]\d{4}')
         if ambiguous.any():
-            raise ImportProblem('Ambiguous dates (e.g. 02/03/2026). Export ISO dates (YYYY-MM-DD) instead.')
+            # Decide from the column itself: one unambiguous row such as
+            # 30/11/2026 proves day-first for the whole export (and 11/30/2026
+            # proves month-first). Never guess when no row settles it.
+            order=numeric_date_order(raw)
+            if order=='dmy':
+                day_first=True
+            elif order!='mdy':
+                raise ImportProblem('Ambiguous dates (e.g. 02/03/2026). Export ISO dates (YYYY-MM-DD) instead.')
     parsed=_fast_datetimes(raw,day_first)
     if parsed is None:
         parsed=pd.to_datetime(raw,format='mixed',errors='coerce',dayfirst=day_first,utc=False)
@@ -288,7 +419,11 @@ def _glucose_frame(frame:pd.DataFrame) -> tuple[pd.DataFrame,str]:
             event_kind='tidepool'
         elif values.isin(['smbg','bolus','basal','calibration','insulin','fingerstick']).all():
             raise ImportProblem('This table has no sensor glucose readings (only other event types).')
+    if _name(frame,'Manual reading'):
+        # Glooko/Omnipod bg_data: fingerstick meter values, not sensor readings.
+        raise ImportProblem('This table holds manual fingerstick readings, not CGM sensor readings.')
     valuecol=_name(frame,'Historic Glucose (mg/dL)','Historic Glucose (mmol/L)',
+                   'CGM Glucose Value (mg/dL)','CGM Glucose Value (mmol/L)',
                    'Glucose Value (mg/dL)','Glucose Value (mmol/L)',
                    'Sensor Glucose (mg/dL)','Sensor Glucose (mmol/L)',
                    'CGM Glucose (mg/dL)','CGM Glucose (mmol/L)',
@@ -309,7 +444,18 @@ def _glucose_frame(frame:pd.DataFrame) -> tuple[pd.DataFrame,str]:
 
 
 def normalize_glucose(file, filename:str, sensor_id:str='') -> tuple[bytes,str]:
-    frames,ext=load_tables(file,filename)
+    file.seek(0)
+    return normalize_glucose_sources([(file.read(),filename)],sensor_id)
+
+
+def normalize_glucose_sources(sources, sensor_id:str='') -> tuple[bytes,str]:
+    """Glucose readings from one or more uploaded files (a .zip is expanded).
+
+    Split exports such as Glooko's cgm_data_1.csv + cgm_data_2.csv are merged;
+    duplicate timestamps are kept once.
+    """
+    tagged,ext=load_source_tables(sources)
+    frames=[frame for frame,_ in tagged]
     problems=[]
     matches=[]
     for frame in frames:
@@ -360,7 +506,13 @@ def _basal_frame(frame:pd.DataFrame) -> pd.DataFrame:
 
 
 def normalize_pump(file, filename:str, pump_id:str='') -> tuple[bytes,str,bool]:
-    frames,ext=load_tables(file,filename)
+    file.seek(0)
+    return normalize_pump_sources([(file.read(),filename)],pump_id)
+
+
+def normalize_pump_sources(sources, pump_id:str='') -> tuple[bytes,str,bool]:
+    tagged,ext=load_source_tables(sources)
+    frames=[frame for frame,_ in tagged]
     problems=[]
     matches=[]
     for frame in frames:
@@ -379,3 +531,143 @@ def normalize_pump(file, filename:str, pump_id:str='') -> tuple[bytes,str,bool]:
     # This remains a *recorded-rate* source. It is not a verified programmed profile.
     verified_vendor = pump_id in ('minimed600','minimed700')
     return out.to_csv(index=False).encode('utf-8'), f'{ext} · dated U/h basal observations',verified_vendor
+
+
+# --- Omnipod 5 / Glooko insulin export ----------------------------------------------------
+# The Omnipod 5 export (via Glooko) is a folder of CSV files. In automated mode the
+# pump does not export an hour-by-hour basal-rate table: basal_data holds only
+# manual-mode segments and suspends. What it DOES export reliably is a daily
+# insulin total (insulin_data) and every bolus (bolus_data). GLUCOLAB reports these
+# recorded amounts as they are and never reconstructs a basal schedule from them.
+
+def _glooko_kind(frame:pd.DataFrame) -> str | None:
+    if _name(frame,'Total basal (U)') and _name(frame,'Total bolus (U)'):
+        return 'daily'
+    if _name(frame,'Insulin delivered (U)') and _name(frame,'Carbs input (g)'):
+        return 'bolus'
+    if _name(frame,'Insulin type') and _name(frame,'Duration (minutes)') and _name(frame,'Rate'):
+        return 'basal'
+    return None
+
+
+_DATE_RANGE=re.compile(r'Date range:\s*([0-9/.\-]+)\s*-\s*([0-9/.\-]+)',re.I)
+
+
+def _export_day_first(frames:list[pd.DataFrame], sources) -> bool:
+    """One date order for the whole export, proven by its own dates."""
+    values=[]
+    for frame in frames:
+        stamp=_name(frame,'Timestamp')
+        if stamp:
+            values.extend(frame[stamp].astype(str).tolist())
+    for data,_ in sources:
+        head=data[:400].decode('utf-8-sig',errors='ignore')
+        match=_DATE_RANGE.search(head)
+        if match:
+            values.extend(match.groups())
+    order=numeric_date_order(values)
+    if order=='dmy':
+        return True
+    if order=='mdy':
+        return False
+    if any(_NUMERIC_DATE.match(str(v)) for v in values):
+        raise ImportProblem('The pump export dates are ambiguous (e.g. 02/03/2026) and no date in the file settles the day/month order.')
+    return False
+
+
+def _number(series:pd.Series) -> pd.Series:
+    return pd.to_numeric(series.astype(str).str.replace(',','.',regex=False).str.strip(),errors='coerce')
+
+
+def parse_glooko_insulin(sources) -> dict | None:
+    """Read Omnipod 5 / Glooko insulin tables, or return None if there are none.
+
+    Returns pandas frames:
+      daily  – date, basal_u, bolus_u, total_u, recorded_at, complete
+      bolus  – timestamp, units, carbs_g, bg_input
+      basal  – timestamp, type, duration_min, rate_u_h
+    """
+    tagged,label=load_source_tables(sources)
+    found={'daily':[],'bolus':[],'basal':[]}
+    for frame,_ in tagged:
+        kind=_glooko_kind(frame)
+        if kind:
+            found[kind].append(frame)
+    if not found['daily'] and not found['bolus']:
+        if found['basal']:
+            raise ImportProblem('This is the Omnipod 5 basal_data file on its own. It only lists manual basal '
+                                'segments and suspends, so it cannot be analyzed by itself. Choose the whole '
+                                'export .zip, or select all of its CSV files together (including insulin_data '
+                                'and bolus_data).')
+        return None
+    expanded=expand_sources(sources)
+    day_first=_export_day_first([f for group in found.values() for f in group],expanded)
+
+    def stamps(frame):
+        raw=frame[_name(frame,'Timestamp')].astype(str).str.strip()
+        return pd.to_datetime(raw,format='mixed',errors='coerce',dayfirst=day_first)
+
+    daily=pd.DataFrame(columns=['date','basal_u','bolus_u','total_u','recorded_at','complete'])
+    if found['daily']:
+        parts=[]
+        for frame in found['daily']:
+            parts.append(pd.DataFrame({
+                'recorded_at':stamps(frame),
+                'basal_u':_number(frame[_name(frame,'Total basal (U)')]),
+                'bolus_u':_number(frame[_name(frame,'Total bolus (U)')]),
+                'total_u':_number(frame[_name(frame,'Total insulin (U)')]) if _name(frame,'Total insulin (U)') else pd.NA,
+            }))
+        daily=pd.concat(parts,ignore_index=True).dropna(subset=['recorded_at'])
+        daily=daily.loc[daily['basal_u'].between(0,500)|daily['bolus_u'].between(0,500)]
+        daily['total_u']=pd.to_numeric(daily['total_u'],errors='coerce')
+        daily['total_u']=daily['total_u'].fillna(daily['basal_u'].fillna(0)+daily['bolus_u'].fillna(0))
+        daily['date']=daily['recorded_at'].dt.date
+        # One row per calendar day: keep the latest record of that day.
+        daily=daily.sort_values('recorded_at').drop_duplicates(subset='date',keep='last')
+        # The export's last day is cut off at the export time (e.g. 20:35), so
+        # its total is not a full day. A full day's total is written near 23:55.
+        daily['complete']=daily['recorded_at'].dt.hour>=23
+        daily=daily.reset_index(drop=True)[['date','basal_u','bolus_u','total_u','recorded_at','complete']]
+
+    bolus=pd.DataFrame(columns=['timestamp','units','carbs_g','bg_input'])
+    if found['bolus']:
+        parts=[]
+        for frame in found['bolus']:
+            bg=_name(frame,'Blood glucose input (mmol/L)','Blood glucose input (mg/dL)')
+            parts.append(pd.DataFrame({
+                'timestamp':stamps(frame),
+                'units':_number(frame[_name(frame,'Insulin delivered (U)')]),
+                'carbs_g':_number(frame[_name(frame,'Carbs input (g)')]),
+                # Glooko writes 0 when no meter value was entered with the bolus.
+                'bg_input':_number(frame[bg]).where(lambda v:v>0) if bg else pd.NA,
+            }))
+        bolus=(pd.concat(parts,ignore_index=True).dropna(subset=['timestamp','units'])
+               .loc[lambda d:d['units'].between(0,100)]
+               .drop_duplicates().sort_values('timestamp').reset_index(drop=True))
+
+    basal=pd.DataFrame(columns=['timestamp','type','duration_min','rate_u_h'])
+    if found['basal']:
+        parts=[]
+        for frame in found['basal']:
+            parts.append(pd.DataFrame({
+                'timestamp':stamps(frame),
+                'type':frame[_name(frame,'Insulin type')].astype(str).str.strip(),
+                'duration_min':_number(frame[_name(frame,'Duration (minutes)')]),
+                'rate_u_h':_number(frame[_name(frame,'Rate')]),
+            }))
+        basal=(pd.concat(parts,ignore_index=True).dropna(subset=['timestamp'])
+               .drop_duplicates().sort_values('timestamp').reset_index(drop=True))
+
+    if daily.empty and bolus.empty:
+        return None
+    return {'daily':daily,'bolus':bolus,'basal':basal,'source':label,'day_first':day_first}
+
+
+def glooko_summary(insulin:dict) -> str:
+    daily=insulin['daily']
+    parts=[]
+    if not daily.empty:
+        parts.append(f"{int(daily['complete'].sum())} full days of insulin totals")
+    parts.append(f"{len(insulin['bolus'])} boluses")
+    parts.append(f"{len(insulin['basal'])} basal segment/suspend records")
+    return f"{insulin['source']} · Omnipod 5 export · " + ', '.join(parts)

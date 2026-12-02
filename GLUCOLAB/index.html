@@ -2400,6 +2400,9 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
 :root:root:root .to-top{z-index:130}
 :root:root:root .nav-actions{align-items:center}
 :root:root:root .nav-actions .change-mode{align-self:center;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;margin:0}
+@media(min-width:1025px){
+:root:root:root .workspace:not(.sidebar-collapsed) .sidebar{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;will-change:auto}
+}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}

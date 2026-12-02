@@ -2401,7 +2401,8 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
 :root:root:root .nav-actions{align-items:center}
 :root:root:root .nav-actions .change-mode{align-self:center;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;margin:0}
 @media(min-width:1025px){
-:root:root:root .workspace:not(.sidebar-collapsed) .sidebar{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;will-change:auto}
+:root:root:root .workspace:not(.sidebar-collapsed) .sidebar{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;will-change:auto}
+:root:root:root .workspace:not(.sidebar-collapsed) .sidebar::-webkit-scrollbar{display:none}
 }
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
@@ -3014,10 +3015,7 @@ async function checkConnection(){
 }
 // Public host messaging: retain unchanged local workflow on localhost.
 const glucolabHosted = location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname);
-if (glucolabHosted) {
-  const info = document.getElementById("privacyInfo");
-  info.innerHTML = '<span class="small-icon" aria-hidden="true">ⓘ</span><div><b>Public beta — hosted analysis.</b> Your data files are transmitted to this website’s server, analyzed temporarily, and not intentionally saved to a database. Do not upload identifiable medical records until the site has undergone independent privacy/security review. Maximum 30 MB per file.</div>';
-}
+if (glucolabHosted) { const pi=document.getElementById('privacyInfo'); if(pi) pi.remove(); }
 checkConnection();
 $('downloadLogSheet').addEventListener('click',async()=>{
   const from=$('logDateFrom').value,to=$('logDateTo').value;

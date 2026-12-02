@@ -110,3 +110,12 @@ Each user (name) gets a random colour on first sight, stored in localStorage (gl
 - Phone: the "WELCOME TO GLUCOLAB · YOUR DEVICE SETUP" pill is larger (12px) and sits directly below the header (hero top padding 62px → 12px); it still fits one line at 360px.
 - `/api/export-log-sheet`: unexpected failures are now logged and the message ends with the error class, e.g. "(FileNotFoundError: ...)", so the cause is visible.
 - 7.37b: the log sheet template is also embedded in log_template_data.py; the export works even if assets/log_style_template.xlsx is missing on the server (that was the cause of 'FileNotFoundError' on Render).
+- 7.38: social link preview (Open Graph/Twitter tags in index.html, /social-preview.jpg route, image embedded in social_image_data.py).
+
+## 7.39 — Effects from the video
+Added (desktop mouse only, off with reduced motion): magnetic buttons, cursor spotlight on device-card borders, gentle 3D tilt (max 4deg), custom gold cursor ring, sticky nav that shrinks + blurs on scroll, round back-to-top button. Already existed: scroll reveal (.rv), smooth scrolling, hover feedback, glass header, native dropdowns.
+
+## 7.40
+- Removed mouse effects (spotlight, card tilt, custom cursor). Kept magnetic buttons, back-to-top and the shrinking header; the shrunk header is tighter to the sides with the subtitle hidden.
+- Launch checklist: /privacy and /terms (site_pages.py), custom 404 (HTML for pages, JSON for /api), robots.txt, sitemap.xml, HTTPS redirect + HSTS in public mode, gzip, per-IP rate limit (30 POSTs/min on /api), meta descriptions for guides and history, footer links, text contrast fixes for footer and device hints.
+- Deliberately not added: cookie banner (site sets no cookies), analytics.

@@ -7,6 +7,19 @@
 <script>try{var _t=localStorage.getItem("glucolab-theme");document.documentElement.dataset.theme=_t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23F8B715%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2242%22%20font-family%3D%22Consolas%2Cmonospace%22%20font-size%3D%2230%22%20font-weight%3D%22900%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3E-_-%3C/text%3E%3C/svg%3E">
 <title>GLUCOLAB | Select Your Devices</title>
+<meta name="description" content="Understand your glucose data: upload your sensor and pump files for an instant, clear analysis.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GLUCOLAB">
+<meta property="og:title" content="GLUCOLAB: understand your glucose data">
+<meta property="og:description" content="Upload your sensor and pump files for an instant, clear analysis.">
+<meta property="og:url" content="https://gluco-lab.onrender.com/">
+<meta property="og:image" content="https://gluco-lab.onrender.com/social-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GLUCOLAB: understand your glucose data">
+<meta name="twitter:description" content="Upload your sensor and pump files for an instant, clear analysis.">
+<meta name="twitter:image" content="https://gluco-lab.onrender.com/social-preview.jpg">
 <style>
 :root{--ink:#102139;--muted:#66758a;--line:#dfe8f0;--blue:#3668e8;--orange:#f39a12;--orange-deep:#d78000;--orange-soft:#fff3df;--navy:#112a54;--teal:#128a8c;--bg:#f4f7fb;--white:#fff;--soft:#eff5ff;--red:#ce4d58;--shadow:0 16px 42px rgba(21,43,80,.055)}
 
@@ -2365,14 +2378,31 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
   :root:root:root .workspace .right,:root:root:root .workspace.sidebar-collapsed .right{grid-column:1}
 }
 @media(min-width:561px){.sheet-close{display:none!important}}
+/* 7.39 — calm motion effects (desktop mouse only; all off with reduced motion) */
+:root:root:root .to-top{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(22px,env(safe-area-inset-bottom,0px));z-index:80;width:48px;height:48px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.12));background:linear-gradient(180deg,var(--gold2,#ffc93d),var(--gold,#F8B715));color:#1B1405;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(120,80,0,.22);opacity:0;visibility:hidden;translate:0 14px;transition:opacity .25s,translate .25s,visibility .25s,box-shadow .2s}
+:root:root:root .to-top.show{opacity:1;visibility:visible;translate:0 0}
+:root:root:root .to-top:hover{box-shadow:0 12px 28px rgba(120,80,0,.3)}
+:root:root:root .to-top:focus-visible{outline:3px solid var(--goldink,#8a5a00);outline-offset:3px}
+:root:root:root .to-top svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){:root:root:root .to-top{width:44px;height:44px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+:root:root:root .nav{transition:min-height .25s ease,padding .25s ease,box-shadow .25s ease,backdrop-filter .25s ease}
+:root:root:root .nav.is-scrolled .brand small{display:none}
+:root:root:root .nav.is-scrolled{background:rgba(255,251,240,.88);border-radius:999px}
+:root[data-theme=dark]:root:root .nav.is-scrolled{background:rgba(24,21,15,.86)}
+:root:root:root .nav.is-scrolled{min-height:50px;padding:4px 6px 4px 5px;box-shadow:0 10px 30px rgba(60,40,0,.12);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25)}
+@media(hover:hover) and (pointer:fine){
+  :root:root:root .magnetic{transition:translate .2s ease-out,background .2s,border-color .2s,box-shadow .2s}
+}
+.footer-links a{color:inherit;text-underline-offset:3px;font-weight:600}
+:root:root:root .footer,:root:root:root .footer .footer-line,:root:root:root .device-picker .hardware-hint,:root:root:root .hardware-detail{color:#445468}
+:root[data-theme=dark]:root:root .footer,:root[data-theme=dark]:root:root .footer .footer-line,:root[data-theme=dark]:root:root .device-picker .hardware-hint,:root[data-theme=dark]:root:root .hardware-detail{color:#a9b8c9}
+:root[data-theme=dark]:root:root .footer strong{color:#c4d0de}
+:root:root:root .to-top{z-index:130}
+:root:root:root .nav-actions{align-items:center}
+:root:root:root .nav-actions .change-mode{align-self:center;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1;margin:0}
 .drawer-scrim{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s}
 .drawer-scrim.open{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.saved-drawer,.saved-drawer.open,.drawer-scrim{transition:none}}
-.insulin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
-.insulin-stats div{border:1px dashed rgba(255,157,6,.55);border-radius:14px;padding:10px 12px}
-.insulin-stats strong{display:block;font-size:1.35rem}
-.insulin-stats span{font-size:.8rem;opacity:.8}
-#insulinTable tr.partial td{opacity:.6}
 </style>
 </head>
 <body>
@@ -2558,8 +2588,8 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
       <div class="panel-head"><button type="button" class="panel-collapse" id="panelCollapse" aria-label="Hide file upload panel" title="Hide file upload panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19"/></svg></button><h2 class="sectionhead" id="uploadHeading">Upload your files</h2></div>
       <div class="upload-card"><div class="row-title"><div class="upload-icon libre-icon" id="sensorUploadIcon" aria-hidden="true"><svg class="libre-symbol" xmlns="http://www.w3.org/2000/svg" viewBox="116 74 233 235" aria-hidden="true" focusable="false">
 <path fill="#ffcf00" fill-rule="evenodd" d="M156 82 C185 101 215 138 216 165 C217 182 214 195 210 205 C233 176 268 155 292 157 C312 156 329 162 341 166 L313 223 C301 247 274 251 240 233 C260 246 264 266 253 285 C241 303 218 303 202 293 C190 284 188 269 188 252 C180 265 167 272 154 270 C134 268 121 251 122 230 C123 211 143 195 171 201 C141 189 127 176 127 155 C128 135 145 103 156 82 Z M224 245 C214 245 205 254 205 264 C205 274 213 282 223 283 C233 283 242 275 242 264 C242 253 234 245 224 245 Z"/>
-</svg></div><strong>Glucose sensor data</strong></div><p id="sensorUploadHint">Choose a raw, timestamped glucose data file (CSV, Excel, JSON, or structured document).</p><div class="file-row"><label class="file-button" for="libreFile">Choose file</label><input class="file-input" type="file" id="libreFile" accept=".csv,.tsv,.xlsx,.json,.pdf,.docx,.zip" multiple aria-label="Select glucose sensor export (one or more files, or a .zip)" required><span id="libreName" class="file-name">No file selected</span></div><div class="upload-help"><a class="method-link" href="/?guide=libre" aria-label="Show method for downloading LibreView data">Show Method</a><span id="sensorFileCheck" class="file-check" tabindex="0" role="status" aria-label="No sensor file selected" data-message="Choose a sensor glucose file to continue.">?</span></div></div>
-      <div class="upload-card" id="pumpUpload"><div class="row-title"><div class="upload-icon pump pump-icon" id="pumpUploadIcon" aria-hidden="true"><img class="icon-raster" src="data:image/png;base64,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" alt=""></div><strong>Medtronic pump data</strong></div><p id="pumpUploadHint">Choose a timestamped pump basal-rate export showing U/h. PDF/Word summaries without raw rows cannot be analyzed.</p><div class="file-row"><label class="file-button" for="pumpFile">Choose file</label><input class="file-input" type="file" id="pumpFile" accept=".csv,.tsv,.xlsx,.json,.pdf,.docx,.zip" multiple aria-label="Select pump data export (one or more files, or a .zip)" required><span id="pumpName" class="file-name">No file selected</span></div><div class="upload-help"><a class="method-link" href="/?guide=pump" aria-label="Show method for downloading Medtronic CareLink data">Show Method</a><span id="pumpFileCheck" class="file-check" tabindex="0" role="status" aria-label="No pump file selected" data-message="Choose a pump basal-rate file to continue.">?</span></div></div>
+</svg></div><strong>Glucose sensor data</strong></div><p>Choose a raw, timestamped glucose data file (CSV, Excel, JSON, or structured document).</p><div class="file-row"><label class="file-button" for="libreFile">Choose file</label><input class="file-input" type="file" id="libreFile" accept=".csv,.tsv,.xlsx,.json,.pdf,.docx" aria-label="Select glucose sensor export" required><span id="libreName" class="file-name">No file selected</span></div><div class="upload-help"><a class="method-link" href="/?guide=libre" aria-label="Show method for downloading LibreView data">Show Method</a><span id="sensorFileCheck" class="file-check" tabindex="0" role="status" aria-label="No sensor file selected" data-message="Choose a sensor glucose file to continue.">?</span></div></div>
+      <div class="upload-card" id="pumpUpload"><div class="row-title"><div class="upload-icon pump pump-icon" id="pumpUploadIcon" aria-hidden="true"><img class="icon-raster" src="data:image/png;base64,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" alt=""></div><strong>Medtronic pump data</strong></div><p>Choose a timestamped pump basal-rate export showing U/h. PDF/Word summaries without raw rows cannot be analyzed.</p><div class="file-row"><label class="file-button" for="pumpFile">Choose file</label><input class="file-input" type="file" id="pumpFile" accept=".csv,.tsv,.xlsx,.json,.pdf,.docx" aria-label="Select pump data export" required><span id="pumpName" class="file-name">No file selected</span></div><div class="upload-help"><a class="method-link" href="/?guide=pump" aria-label="Show method for downloading Medtronic CareLink data">Show Method</a><span id="pumpFileCheck" class="file-check" tabindex="0" role="status" aria-label="No pump file selected" data-message="Choose a pump basal-rate file to continue.">?</span></div></div>
       <button type="button" id="analyzeButton" class="analyze">Analyze both files &nbsp; →</button>
       <div id="error" class="error" role="alert" hidden></div>
       <div class="info" id="privacyInfo"><span class="small-icon" aria-hidden="true">ⓘ</span><div><b>Private by default.</b> Uploads are temporarily spooled to disk as needed on your local Python server; there is no fixed application file-size cap and nothing is stored in a database. Use the server only on a trusted computer or network.</div></div>
@@ -2595,8 +2625,8 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
           <div class="timeline-notice" id="mealNotice"></div>
         </section>
         <section class="panel block pattern-panel" id="patternPanel">
-          <div class="blocktitle"><div><h3 id="patternHeading">Recent basal-rate ranges · review only</h3>
-            <p id="patternIntro">Searches recent pump days for recorded rate transitions. A complete programmed profile cannot always be recovered from a CSV. Illustrative rates are not pump-setting recommendations.</p></div>
+          <div class="blocktitle"><div><h3>Recent basal-rate ranges · review only</h3>
+            <p>Searches recent pump days for recorded rate transitions. A complete programmed profile cannot always be recovered from a CSV. Illustrative rates are not pump-setting recommendations.</p></div>
             <div class="results-tools"><button class="explain-btn" id="explainMods" type="button">Explain modifications</button><button class="outline" id="exportSchedule">Export simulated CSV</button></div>
           </div>
           <div class="pattern-period" id="patternPeriod"></div>
@@ -2606,15 +2636,10 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
               <button class="outline" id="exportCandidate">Export candidate ranges</button></div>
             <div class="tablewrap"><table><thead><tr><th>Time range</th><th>Recorded Basal (U/h)</th><th>New Basal (U/h)</th><th>Changing</th><th>Pattern / impacted hours</th></tr></thead><tbody id="candidateTable"></tbody><tfoot id="candidateTotal"></tfoot></table></div>
           </div>
-          <div class="insulin-block" id="insulinBlock" hidden>
-            <div class="insulin-stats" id="insulinStats"></div>
-            <div class="tablewrap"><table><thead><tr><th>Date</th><th>Basal (U)</th><th>Bolus (U)</th><th>Total (U)</th><th>Basal share</th><th>Boluses</th><th>Carbs (g)</th></tr></thead><tbody id="insulinTable"></tbody></table></div>
-            <p class="pattern-footnote" id="insulinNote"></p>
-          </div>
           <h4 class="comparison-title" id="comparisonTitle" hidden>Illustrative range-by-range comparison · not pump settings</h4>
           <div class="tablewrap" id="comparisonTableWrap" hidden><table><thead><tr><th>Time range</th><th>Observed U/h</th><th>Illustrative U/h</th><th>Simulated step</th><th>Pattern / impacted hours</th></tr></thead>
           <tbody id="patternTable"></tbody><tfoot id="illustrativeTotal"></tfoot></table></div>
-          <p class="pattern-footnote" id="basalFootnote">GLUCOLAB analyzes the latest 14 days, shortened after a detected explicit profile edit. Each segment is judged by the bold median line of the 24-hour profile graph: mostly in range means no modification (−), otherwise a small hypothetical step sized by a closed-loop style formula (capped at +10% / −15% of the current rate, in whole 0.05 U/h pump steps, maximum 2.60 U/h per range); conflicting signals remain unchanged. These are not verified pump settings.</p>
+          <p class="pattern-footnote">GLUCOLAB analyzes the latest 14 days, shortened after a detected explicit profile edit. Each segment is judged by the bold median line of the 24-hour profile graph: mostly in range means no modification (−), otherwise a small hypothetical step sized by a closed-loop style formula (capped at +10% / −15% of the current rate, in whole 0.05 U/h pump steps, maximum 2.60 U/h per range); conflicting signals remain unchanged. These are not verified pump settings.</p>
         </section>
         <section class="panel block"><div class="blocktitle"><div><h3>Glucose patterns · 24-hour profile (AGP-style)</h3><p>Recent LibreView readings combined into one representative day · median and percentile bands</p></div><span class="mini" id="chartLegend">Target band</span></div><canvas id="trendCanvas" class="trend" role="img" aria-label="Ambulatory glucose profile style 24-hour chart with median and fifth, twenty-fifth, seventy-fifth, ninety-fifth percentiles"></canvas><div class="agp-legend"><span><i class="agp-swatch median"></i>Median (50%)</span><span><i class="agp-swatch inner"></i>25–75% of readings</span><span><i class="agp-swatch outer"></i>5–95% of readings</span><span><i class="agp-swatch orange"></i>Above target</span></div><p class="agp-note" id="agpNote">Percentiles are grouped into 30-minute clock-time bins. Missing or sparse bins are not estimated. This is an exploratory AGP-style chart, not an official clinical AGP report.</p></section>
         <section class="panel block" id="chronologicalPanel"><div class="blocktitle"><div><h3>Explore actual glucose readings</h3><p>Chronological readings, with gaps left disconnected · choose a recent time range</p></div></div>
@@ -2644,6 +2669,7 @@ button,.saved-btn,.nav-chip{-webkit-tap-highlight-color:transparent;touch-action
     <span class="footer-line">Exploratory pattern software only.</span>
     <span class="footer-line">Simulated U/h values are not medical recommendations and must not be programmed into a pump without review by a qualified diabetes clinician.</span>
     <strong class="footer-line">BY MAHMOUD ABIAD</strong>
+    <span class="footer-line footer-links"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
   </footer>
 </div>
 <section class="method-guide-page" id="methodGuide" aria-label="Data download instructions" hidden>
@@ -2811,15 +2837,6 @@ function syncUploadIcons(){
   const pumpHeading=document.querySelector('#pumpUpload .row-title strong');
   if(pumpHeading) pumpHeading.textContent=selectedPump&&selectedPump!=='no-pump'&&!selectedPump.startsWith('minimed')
     ? `${pumpNames[selectedPump]} pump data` : 'Medtronic pump data';
-  // Omnipod 5 exports are a folder of CSV files: explain how to choose them.
-  const omnipod=selectedPump==='omnipod5';
-  const pumpHint=$('pumpUploadHint'),sensorHint=$('sensorUploadHint');
-  if(pumpHint)pumpHint.textContent=omnipod
-    ?'Choose your whole Omnipod 5 export: the .zip file, or select all of its CSV files together (Ctrl/⌘-click). GLUCOLAB uses the recorded daily insulin totals and boluses.'
-    :'Choose a timestamped pump basal-rate export showing U/h. PDF/Word summaries without raw rows cannot be analyzed.';
-  if(sensorHint)sensorHint.textContent=omnipod
-    ?'Choose your glucose readings. With Omnipod 5 you can pick the same export .zip, or its cgm_data CSV files together.'
-    :'Choose a raw, timestamped glucose data file (CSV, Excel, JSON, or structured document).';
   syncUploadCardColors();
 }
 // The device card already holds the authoritative visual color in --accent-rgb.
@@ -2895,20 +2912,12 @@ syncUploadIcons();
   window.scrollTo({top:0,left:0,behavior:"instant"});
 });
 updateSelection();
-const SUPPORTED_UPLOAD_TYPES=new Set(["csv","tsv","xlsx","json","pdf","docx","zip"]);
+const SUPPORTED_UPLOAD_TYPES=new Set(["csv","tsv","xlsx","json","pdf","docx"]);
 let analysisBusy=false;
-// Several files may be chosen at once (e.g. every CSV of an Omnipod 5 export), or one .zip.
-function chosenFiles(id){return Array.from($(id).files||[]);}
 function fileReady(id){
-  const files=chosenFiles(id);
-  return files.length>0 && files.length<=60 && files.some(f=>f.size>0) &&
-    files.every(f=>f.size<=30*1024*1024 && SUPPORTED_UPLOAD_TYPES.has((f.name.split('.').pop()||'').toLowerCase())) &&
-    files.reduce((n,f)=>n+f.size,0)<=60*1024*1024;
-}
-function filesLabel(files){
-  if(!files.length)return 'No file selected';
-  const mb=(files.reduce((n,f)=>n+f.size,0)/1024/1024).toFixed(2);
-  return files.length===1?`${files[0].name} (${mb} MB)`:`${files.length} files (${mb} MB)`;
+  const file=$(id).files[0];
+  return Boolean(file && file.size>0 && file.size<=30*1024*1024 &&
+    SUPPORTED_UPLOAD_TYPES.has((file.name.split('.').pop()||'').toLowerCase()));
 }
 const uploadChecks={libreFile:{state:"missing"},pumpFile:{state:"missing"}};
 let verifiedPumpFirstName="";
@@ -2934,20 +2943,19 @@ function showFileCheck(id,state,message){
   refreshAnalyzeAvailability();
 }
 async function updateFileStatus(id,label){
-  const files=chosenFiles(id),f=files[0];
+  const f=$(id).files[0];
   const token=(uploadChecks[id].token||0)+1;
   uploadChecks[id].token=token;
-  $(label).textContent=filesLabel(files);
-  $(label).title=files.map(x=>x.name).join('\n');
+  $(label).textContent=f?`${f.name} (${(f.size/1024/1024).toFixed(2)} MB)`:'No file selected';
   $(label).classList.toggle('ready',!!f);
   if(id==="pumpFile")verifiedPumpFirstName="";
   if(!f){showFileCheck(id,'missing','Choose a file to validate.');return;}
   if(!fileReady(id)){
-    showFileCheck(id,'invalid','A file is empty, too large (30 MB each, 60 MB together), or has an unsupported extension.');return;
+    showFileCheck(id,'invalid','This file is empty, too large, or has an unsupported extension.');return;
   }
   showFileCheck(id,'checking','Checking raw timestamps and required data columns…');
   try{
-    const form=new FormData();for(const x of files)form.append('file',x);
+    const form=new FormData();form.append('file',f);
     form.append('kind',id==='libreFile'?'sensor':'pump');
     form.append('sensor_device',selectedSensor||'');form.append('pump_device',selectedPump||'');
     const response=await fetch('/api/validate-upload',{method:'POST',body:form,cache:'no-store'});
@@ -2987,7 +2995,7 @@ async function checkConnection(){
     const response=await fetch("/api/health",{cache:"no-store"});
     const data=response.headers.get("content-type")?.includes("application/json")?await response.json():null;
     if(!response.ok||data?.product!=="GLUCOLAB"||data?.status!=="ok")throw new Error("No GLUCOLAB backend");
-    if(data.api_schema!==REQUIRED_API_SCHEMA || data.version!=="2.17-omnipod-export"){
+    if(data.api_schema!==REQUIRED_API_SCHEMA || data.version!=="2.16-log-sheet-export"){
       status.textContent="GLUCOLAB server update required";
       dot.style.background="#dc4b58";
       showError(OUTDATED_SERVER_MESSAGE);
@@ -3014,9 +3022,9 @@ $('downloadLogSheet').addEventListener('click',async()=>{
   if(!from||!to){feedback.textContent='Choose both dates first.';return;}
   const span=Math.round((Date.parse(to+'T12:00:00')-Date.parse(from+'T12:00:00'))/86400000);
   if(span<0||span>30){feedback.textContent='Please choose 1–31 consecutive calendar days.';return;}
-  const sensors=chosenFiles('libreFile'),pump=$('pumpFile').files[0];
-  if(!sensors.length||!pump){feedback.textContent='Select your sensor and pump CSV files again before downloading.';return;}
-  const body=new FormData();for(const x of sensors)body.append('libre_file',x);body.append('pump_file',pump);
+  const sensor=$('libreFile').files[0],pump=$('pumpFile').files[0];
+  if(!sensor||!pump){feedback.textContent='Select your sensor and pump CSV files again before downloading.';return;}
+  const body=new FormData();body.append('libre_file',sensor);body.append('pump_file',pump);
   body.append('start_date',from);body.append('end_date',to);
   body.append('sensor_device',selectedSensor||'');body.append('pump_device',selectedPump||'');
   button.disabled=true;button.textContent='Creating Excel…';feedback.textContent='Matching recorded events to sensor readings…';
@@ -3209,18 +3217,17 @@ $("importBackup").addEventListener("change",async e=>{
 });
 renderSaved();
 $("analyzeButton").addEventListener("click",async()=>{
-  const lfs=chosenFiles("libreFile"),pfs=chosenFiles("pumpFile");
-  const lf=lfs[0],pf=pfs[0];
+  const lf=$("libreFile").files[0],pf=$("pumpFile").files[0];
   if(!lf||(deviceMode==="both"&&!pf)){showError(deviceMode==="both"?"Please select both a sensor glucose export and a pump basal-rate export.":"Please select your sensor glucose data file.");return;}
-  const files=[...lfs,...(deviceMode==="both"?pfs:[])];
-  if(files.every(f=>f.size===0)){showError("An uploaded file is empty. Export the original device readings and try again.");return;}
+  const files=[lf,...(deviceMode==="both"?[pf]:[])];
+  if(files.some(f=>f.size===0)){showError("An uploaded file is empty. Export the original device readings and try again.");return;}
   if(files.some(f=>f.size>30*1024*1024)){showError("Each file must be 30 MB or less.");return;}
-  if(files.some(f=>!SUPPORTED_UPLOAD_TYPES.has((f.name.split('.').pop()||"").toLowerCase()))){showError("Unsupported file extension. Upload CSV, TSV, XLSX, JSON, PDF, DOCX, or a .zip of them.");return;}
+  if(files.some(f=>!["csv","tsv","xlsx","json","pdf","docx"].includes((f.name.split('.').pop()||"").toLowerCase()))){showError("Unsupported file extension. Upload CSV, TSV, XLSX, JSON, PDF, or DOCX.");return;}
   $("error").hidden=true;const button=$("analyzeButton");analysisBusy=true;refreshAnalyzeAvailability();button.textContent="Analyzing files…";
   analysisStart();
   try{
     const form=new FormData();
-    for(const x of lfs)form.append("libre_file",x);form.append("mode",deviceMode);form.append("sensor_device",selectedSensor);if(deviceMode==="both"){for(const x of pfs)form.append("pump_file",x);form.append("pump_device",selectedPump);}
+    form.append("libre_file",lf);form.append("mode",deviceMode);form.append("sensor_device",selectedSensor);if(deviceMode==="both"){form.append("pump_file",pf);form.append("pump_device",selectedPump);}
     if(location.protocol==="file:") throw Error("This page was opened as an HTML file, without the Python server. Run 'python app.py' in the GLUCOLAB folder, then open http://127.0.0.1:8000 instead.");
     let response;
     try {
@@ -3338,10 +3345,7 @@ function render(data){
     ["Highest glucose",fmt(s.highest)+" "+u,`Recorded ${clockText(s.highest_at)}`,"amber"],
     ["Estimated HbA1c",hba1cValue,hba1cSub,"blue",a1cUsage],
     ["Low episodes",fmt(s.hypo_episodes,0),`${fmt(s.low_readings,0)} low readings`,"red"],
-    pumpMode?(data.pump?.kind==="daily_insulin_totals"
-      ?["Average daily basal",p.avg_daily_basal_u==null?"—":fmt(p.avg_daily_basal_u)+" U/day",p.mean==null?"No full pump days in this window":`≈ ${fmt(p.mean)} U/h · from ${fmt(p.entries,0)} full days of recorded totals`,"blue"]
-      :["Average basal rate",p.mean==null?"—":fmt(p.mean)+" U/h",`${fmt(p.entries,0)} recorded rate entries`,"blue"])
-      :["Above range",fmt(s.above_pct,1)+"%","Percentage of observed readings","amber"]
+    pumpMode?["Average basal rate",p.mean==null?"—":fmt(p.mean)+" U/h",`${fmt(p.entries,0)} recorded rate entries`,"blue"]:["Above range",fmt(s.above_pct,1)+"%","Percentage of observed readings","amber"]
   ];
   $("summaryCards").innerHTML=stats.map(([k,v,sub,c,usage])=>`<article class="panel stat ${c}"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="sub">${esc(sub)}</div>${usage==null?"":`<div class="usage-pill ${usageLevel(usage)}" title="Share of expected sensor readings that are present. The higher it is, the more reliable the estimate.">Sensor usage ${Math.round(usage)}% · ${usageLevel(usage)}</div>`}</article>`).join("");
   $("insightGrid").innerHTML=`<article class="range-summary" aria-label="Glucose distribution summary"><div class="range-bar"><div class="range-seg below" style="width:${Math.max(0,s.below_pct)}%"></div><div class="range-seg in" style="width:${Math.max(0,s.in_range_pct)}%"></div><div class="range-seg above" style="width:${Math.max(0,s.above_pct)}%"></div></div><div class="range-meta"><div class="item below"><span class="label">Below range</span><span class="pct">${esc(fmt(s.below_pct,1))}%</span><small>&lt; ${esc(data.libre.low)} ${esc(u)}</small></div><div class="item in"><span class="label">In range</span><span class="pct">${esc(fmt(s.in_range_pct,1))}%</span><small>${esc(data.libre.low)}–${esc(data.libre.high)} ${esc(u)}</small></div><div class="item above"><span class="label">Above range</span><span class="pct">${esc(fmt(s.above_pct,1))}%</span><small>&gt; ${esc(data.libre.high)} ${esc(u)}</small></div></div></article>`;
@@ -3392,36 +3396,7 @@ function renderTypicalDay(data){
   const note=document.createElement("p");note.className="typical-note";note.textContent="This is a pattern, not meal advice or a diagnosis. Do not delay meals or treatment of lows because of it; follow your care plan.";summary.append(note);
   panel.hidden=false;
 }
-const BASAL_PANEL_TEXT={heading:"Recent basal-rate ranges · review only",
-  intro:"Searches recent pump days for recorded rate transitions. A complete programmed profile cannot always be recovered from a CSV. Illustrative rates are not pump-setting recommendations."};
-function renderInsulinTotals(p){
-  // Omnipod 5 (Glooko export): recorded daily insulin totals and boluses only.
-  const ins=p.insulin||{},days=ins.days||[];
-  $("patternHeading").textContent=`${p.pump_name||"Pump"} insulin · recorded daily totals`;
-  $("patternIntro").textContent="Basal and bolus insulin the pump recorded each day in the analysis window. Automated-mode basal is not exported hour by hour, so no basal ranges are rebuilt and no rate changes are simulated.";
-  $("patternPeriod").textContent=`Automatic latest ${p.recent_days} days · Sensor: ${clockText(p.glucose_start||"—")} to ${clockText(p.glucose_end||"—")}`;
-  $("patternMetrics").innerHTML=`<span>Recent glucose readings: <b>${fmt(p.glucose_readings,0)}</b></span><span>Full pump days: <b>${fmt(ins.full_days||0,0)}</b></span><span>Boluses: <b>${fmt(ins.boluses||0,0)}</b></span><span>Days in export: <b>${fmt(ins.all_days||0,0)}</b></span>`;
-  const stat=(v,unit,label)=>`<div><strong>${v==null?"—":esc(fmt(v,v>=100?0:2))+(unit==="%"?"%":unit?" "+esc(unit):"")}</strong><span>${esc(label)}</span></div>`;
-  $("insulinStats").innerHTML=stat(ins.avg_daily_total_u,"U/day","Average total insulin")+
-    stat(ins.avg_daily_basal_u,"U/day","Average basal")+
-    stat(ins.avg_daily_bolus_u,"U/day","Average bolus")+
-    stat(ins.basal_pct,"%","Basal share of total")+
-    stat(ins.avg_boluses_per_day,"","Boluses per day");
-  $("insulinTable").innerHTML=days.length?days.map(d=>`<tr class="${d.complete?"":"partial"}"><td><b>${esc(d.date)}</b>${d.complete?"":'<div class="table-sub">Incomplete day (export ended)</div>'}</td><td>${esc(fmt(d.basal_u))}</td><td>${esc(fmt(d.bolus_u))}</td><td>${esc(fmt(d.total_u))}</td><td>${d.basal_pct==null?"—":esc(fmt(d.basal_pct,1))+"%"}</td><td>${esc(fmt(d.boluses,0))}</td><td>${esc(fmt(d.carbs_g,0))}</td></tr>`).join("")
-    :'<tr><td colspan="7">No daily insulin totals fall inside the glucose analysis window.</td></tr>';
-  $("insulinNote").textContent=(p.warnings||[]).join(" ");
-}
 function renderPattern(p,u){
-  const totalsMode=p.status==="pump_insulin_totals";
-  $("insulinBlock").hidden=!totalsMode;
-  $("basalFootnote").hidden=totalsMode;
-  $("explainMods").hidden=totalsMode;$("exportSchedule").hidden=totalsMode;
-  if(totalsMode){
-    $("candidateBlock").hidden=true;$("comparisonTitle").hidden=true;$("comparisonTableWrap").hidden=true;
-    renderInsulinTotals(p);return;
-  }
-  $("patternHeading").textContent=BASAL_PANEL_TEXT.heading;
-  $("patternIntro").textContent=BASAL_PANEL_TEXT.intro;
   const ready=["review_only","review_only_unknown_edit"].includes(p.status)&&p.segments.length>0;
   const periodSource=p.last_edit?`Explicit profile-edit marker: ${p.last_edit}; limited to latest ${p.recent_days} days`:`Automatic latest ${p.recent_days} days; actual profile-edit date not identified`;
   $("patternPeriod").textContent=`${periodSource} · Sensor: ${clockText(p.glucose_start||"—")} to ${clockText(p.glucose_end||"—")}`;
@@ -3844,9 +3819,7 @@ $("questionForm").addEventListener("submit",e=>{
   let reply="";
   if(hour!=null&&(hour<0||hour>23)){reply="Please enter an hour from 0 to 23.";}
   else if(/basal|pump/.test(q)){
-    if(!latest.pump){reply="Pump-rate questions require sensor + pump mode and recognized dated basal-rate records.";}else if(latest.pump.kind==="daily_insulin_totals"){
-    reply=p.avg_daily_basal_u==null?"No full pump days fall inside this analysis window.":`Over ${p.entries} full days the pump recorded on average ${fmt(p.avg_daily_basal_u)} U/day of basal (≈ ${fmt(p.mean)} U/h), ${fmt(p.avg_daily_bolus_u)} U/day of bolus and ${fmt(p.avg_daily_total_u)} U/day in total. This export has no hour-by-hour basal rates.`;
-    }else{
+    if(!latest.pump){reply="Pump-rate questions require sensor + pump mode and recognized dated basal-rate records.";}else{
     if(hour!=null){const row=latest.pump.hourly[hour];reply=row.average==null?`No basal-rate entries were recorded for ${row.hour} in this selection.`:`At ${row.hour}, the mean recorded basal rate was ${fmt(row.average)} U/h from ${row.entries} entries.`;}
     else reply=p.mean==null?"No basal-rate entries match this time period.":`The mean recorded basal rate was ${fmt(p.mean)} U/h across ${p.entries} entries; this is not delivered insulin.`;
     }
@@ -4095,6 +4068,41 @@ const r=document.getElementById("results");if(r){new MutationObserver(add).obser
 })();
 document.getElementById("sheetClose")?.addEventListener("click",()=>document.getElementById("sidebarToggle").click());
 document.getElementById("panelCollapse")?.addEventListener("click",()=>document.getElementById("sidebarToggle").click());
+
+/* 7.39 calm motion effects */
+(function(){function init(){
+  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine=matchMedia("(hover:hover) and (pointer:fine)").matches;
+  var nav=document.querySelector(".nav"),top=document.getElementById("toTop");
+  /* sticky nav shrinks a little + back-to-top button (with hysteresis so it never flickers) */
+  function onScroll(){
+    var y=window.scrollY||document.documentElement.scrollTop||0;
+    if(nav){if(y>28)nav.classList.add("is-scrolled");else if(y<8)nav.classList.remove("is-scrolled");}
+    if(top)top.classList.toggle("show",y>300);
+    if(top){var sb=document.querySelector(".selector-bottom"),b="";
+      if(sb){var r=sb.getBoundingClientRect();if(r.height>0&&r.top<innerHeight&&getComputedStyle(sb).display!=="none")b=Math.round(innerHeight-r.top+12)+"px";}
+      top.style.bottom=b;}
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);setInterval(onScroll,600);onScroll();
+  if(top)top.addEventListener("click",function(){window.scrollTo({top:0,behavior:reduce?"auto":"smooth"})});
+  if(!fine||reduce)return;
+  /* magnetic buttons (pull up to 8px toward the pointer, snap back on leave) */
+  var MAG=".selection-continue,.selector-log,.file-button,.log-export-controls button,.analyze";
+  var mag=null;
+  function unmag(el){if(el){el.style.translate="";el.classList.remove("magnetic")}}
+  document.addEventListener("pointermove",function(e){
+    var el=e.target.closest&&e.target.closest(MAG);
+    if(mag&&mag!==el){unmag(mag);mag=null}
+    if(!el||el.disabled)return;
+    mag=el;el.classList.add("magnetic");
+    var r=el.getBoundingClientRect(),dx=(e.clientX-(r.left+r.width/2))/r.width,dy=(e.clientY-(r.top+r.height/2))/r.height;
+    el.style.translate=(dx*16).toFixed(1)+"px "+(dy*10).toFixed(1)+"px";
+  },{passive:true});
+  document.documentElement.addEventListener("mouseleave",function(){unmag(mag);mag=null});
+}
+if(document.readyState=="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
 </script>
+<button type="button" class="to-top" id="toTop" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 </body>
 </html>

@@ -46,17 +46,6 @@ def _parse_rows(rows: list[list[object]]) -> str | None:
                 name = _clean(values[idx])
                 if name:
                     return name
-    # Glooko / Omnipod 5 CSV: first line is "Name:First Last,Date range:...".
-    # Only accepted together with the Date range field of that export header.
-    for row in rows[:2]:
-        values = [str(x or '').strip() for x in row[:6]]
-        if any(v.lower().startswith('date range:') for v in values):
-            for value in values:
-                match = re.match(r'(?i)^name\s*:\s*(.+)$', value)
-                if match:
-                    name = _clean(match.group(1))
-                    if name:
-                        return name
     for row in rows[:70]:
         values = [str(x or '').strip() for x in row[:15]]
         for value in values:

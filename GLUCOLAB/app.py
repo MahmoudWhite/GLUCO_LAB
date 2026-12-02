@@ -18,10 +18,12 @@ from typing import BinaryIO
 
 import pandas as pd
 from fastapi import FastAPI, File, Form, UploadFile, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
-from device_imports import (normalize_glucose, normalize_pump, normalize_glucose_sources,
-                            normalize_pump_sources, parse_glooko_insulin, glooko_summary,
-                            expand_sources, ImportProblem, ALLOWED_EXTENSIONS)
+from fastapi.responses import FileResponse, JSONResponse, Response, HTMLResponse, PlainTextResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+import time
+import site_pages
+from device_imports import normalize_glucose, normalize_pump, ImportProblem, ALLOWED_EXTENSIONS
 from patient_greeting import extract_patient_first_name
 from log_sheet import export_log_sheet, LogSheetProblem
 
@@ -1241,171 +1243,40 @@ def analyze_libre_only(libre_file: bytes | BinaryIO) -> dict:
     }
 
 
-def analyze_with_pump_insulin(glucose_file: bytes | BinaryIO, insulin: dict, pump_name: str = "Omnipod 5") -> dict:
-    """Sensor analysis plus RECORDED insulin amounts from an Omnipod 5 / Glooko export.
-
-    Omnipod 5 in automated mode does not export an hour-by-hour basal-rate table,
-    so no basal ranges are reconstructed and no rate changes are simulated. The
-    pump section reports the daily basal/bolus totals and boluses exactly as
-    recorded, over the same recent window as the glucose analysis.
-    """
-    output = analyze_libre_only(glucose_file)
-    libre = output["libre"]
-    s = libre["summary"]
-    start = pd.Timestamp(s["from"]).normalize() if s.get("from") else None
-    end = pd.Timestamp(s["to"]) if s.get("to") else None
-
-    daily, bolus, basal = insulin["daily"], insulin["bolus"], insulin["basal"]
-    if start is not None and end is not None:
-        in_days = daily.loc[(pd.to_datetime(daily["date"]) >= start)
-                            & (pd.to_datetime(daily["date"]) <= end.normalize())] if not daily.empty else daily
-        in_bolus = bolus.loc[(bolus["timestamp"] >= start) & (bolus["timestamp"] <= end)] if not bolus.empty else bolus
-        in_basal = basal.loc[(basal["timestamp"] >= start) & (basal["timestamp"] <= end)] if not basal.empty else basal
-    else:
-        in_days, in_bolus, in_basal = daily, bolus, basal
-    full = in_days.loc[in_days["complete"]] if not in_days.empty else in_days
-
-    def avg(col):
-        return numeric_or_none(full[col].mean()) if len(full) else None
-
-    by_day = {}
-    if not in_bolus.empty:
-        grouped = in_bolus.groupby(in_bolus["timestamp"].dt.date)
-        by_day = {d: {"count": int(len(g)), "carbs": float(g["carbs_g"].fillna(0).sum())} for d, g in grouped}
-    days = []
-    for r in in_days.itertuples(index=False):
-        total = float(r.total_u) if pd.notna(r.total_u) else None
-        days.append({
-            "date": str(r.date),
-            "basal_u": numeric_or_none(r.basal_u), "bolus_u": numeric_or_none(r.bolus_u),
-            "total_u": numeric_or_none(total),
-            "basal_pct": (round(100 * float(r.basal_u) / total, 1)
-                          if total and pd.notna(r.basal_u) and total > 0 else None),
-            "boluses": by_day.get(r.date, {}).get("count", 0),
-            "carbs_g": round(by_day.get(r.date, {}).get("carbs", 0.0), 1),
-            "complete": bool(r.complete),
-        })
-    avg_basal, avg_bolus, avg_total = avg("basal_u"), avg("bolus_u"), avg("total_u")
-    basal_share = round(100 * avg_basal / avg_total, 1) if avg_basal is not None and avg_total else None
-    n_full = int(len(full))
-    events = [{"timestamp": date_string(r.timestamp), "type": r.type,
-               "duration_min": numeric_or_none(r.duration_min), "rate": numeric_or_none(r.rate_u_h)}
-              for r in basal.tail(30).itertuples(index=False)]
-
-    pump = {
-        "kind": "daily_insulin_totals",
-        "summary": {"entries": n_full, "total_entries": int(len(daily)),
-                    # Average delivered basal rate over full days = daily basal U / 24 h.
-                    "mean": round(avg_basal / 24, 3) if avg_basal is not None else None,
-                    "min": None, "max": None,
-                    "from": days[0]["date"] if days else None, "to": days[-1]["date"] if days else None,
-                    "avg_daily_basal_u": avg_basal, "avg_daily_bolus_u": avg_bolus,
-                    "avg_daily_total_u": avg_total, "basal_pct": basal_share},
-        "hourly": [{"hour": f"{hour:02d}:00", "average": None, "entries": 0} for hour in range(24)],
-    }
-    warnings = [
-        f"{pump_name} in automated mode does not export an hour-by-hour basal-rate table. "
-        "GLUCOLAB shows the recorded daily basal and bolus totals and does not reconstruct "
-        "basal ranges or simulate rate changes.",
-        "Daily totals are the amounts recorded by the pump; the last day of an export is "
-        "incomplete and is left out of the averages.",
-        "Do not program pump settings from this exploratory review.",
-    ]
-    pattern = {
-        "status": "pump_insulin_totals", "pump_name": pump_name,
-        "segments": [], "segments_changed": 0, "segments_conflict": 0,
-        "glucose_readings": s.get("readings"), "glucose_start": s.get("from"), "glucose_end": s.get("to"),
-        "days_observed": len(libre.get("daily") or []), "recent_days": RECENT_DAYS,
-        "recent_rate_entries": int(len(in_basal)), "last_edit": None, "profile_day": None,
-        "observed_daily_basal_u": None, "illustrative_daily_basal_u": None,
-        "illustrative_daily_difference_u": None, "observed_events": events,
-        "warnings": warnings,
-        "insulin": {"days": days, "full_days": n_full,
-                    "avg_daily_basal_u": avg_basal, "avg_daily_bolus_u": avg_bolus,
-                    "avg_daily_total_u": avg_total, "basal_pct": basal_share,
-                    "boluses": int(len(in_bolus)),
-                    "avg_boluses_per_day": round(len(in_bolus) / max(1, len(days)), 1) if days else None,
-                    "carbs_g": round(float(in_bolus["carbs_g"].fillna(0).sum()), 1) if not in_bolus.empty else 0.0,
-                    "all_days": int(len(daily)), "basal_records": int(len(basal)),
-                    "source": insulin.get("source")},
-    }
-    unit = libre["unit"]
-    lines = [
-        f"GLUCOLAB — SENSOR + {pump_name.upper()} INSULIN REVIEW", "=" * 66,
-        f"Window: {s['from']} to {s['to']}",
-        f"Readings: {s['readings']:,}",
-        f"Average BG: {s['mean']} {unit}",
-        f"In range (reading based): {s['in_range_pct']}%",
-        f"Detected low episodes: {s['hypo_episodes']}",
-        "", "RECORDED DAILY INSULIN (FULL DAYS IN WINDOW)", "-" * 66,
-        f"Full days: {n_full}",
-        f"Average basal: {avg_basal if avg_basal is not None else '—'} U/day"
-        + (f" (≈ {pump['summary']['mean']} U/h)" if pump['summary']['mean'] is not None else ""),
-        f"Average bolus: {avg_bolus if avg_bolus is not None else '—'} U/day",
-        f"Average total: {avg_total if avg_total is not None else '—'} U/day",
-        f"Basal share: {basal_share if basal_share is not None else '—'}%",
-        f"Boluses in window: {len(in_bolus)}",
-        "", "DATE        BASAL U   BOLUS U   TOTAL U   BOLUSES",
-        *[f"{d['date']}  {d['basal_u'] if d['basal_u'] is not None else '—':>7}   "
-          f"{d['bolus_u'] if d['bolus_u'] is not None else '—':>7}   "
-          f"{d['total_u'] if d['total_u'] is not None else '—':>7}   {d['boluses']:>7}"
-          + ("" if d["complete"] else "   (incomplete day)") for d in days],
-        "", "CAUTIONS", "-" * 66, *["* " + w for w in warnings],
-    ]
-    output.update(mode="both", pump=pump, pattern=pattern, report="\n".join(lines))
-    output["filters"]["source"] = f"Sensor + {pump_name} export · latest {RECENT_DAYS} days"
-    return output
-
-
-PUMP_LABELS = {"omnipod5": "Omnipod 5", "tslim": "t:slim X2", "mobi": "Tandem Mobi",
-               "ilet": "iLet Bionic Pancreas", "ypsopump": "mylife YpsoPump",
-               "minimed600": "MiniMed 600 Series", "minimed700": "MiniMed 700 Series"}
-
-
-class _SourceUpload:
-    """Minimal file-like wrapper so one extracted file can reuse the greeting reader."""
-    def __init__(self, data: bytes, filename: str):
-        self.filename, self.file = filename, io.BytesIO(data)
-
-
-def read_uploads(uploads) -> list[tuple[bytes, str]]:
-    """Read one or more uploaded files into (bytes, filename) pairs, with checks."""
-    if uploads is None:
-        return []
-    if not isinstance(uploads, (list, tuple)):
-        uploads = [uploads]
-    sources = []
-    for upload in uploads:
-        if upload is None:
-            continue
-        if not upload.filename or Path(upload.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
-            raise InputError("Choose a supported CSV, TSV, XLSX, JSON, PDF, DOCX or ZIP export.")
-        upload.file.seek(0)
-        data = upload.file.read()
-        if len(data) > MAX_PUBLIC_FILE_BYTES:
-            raise InputError("Each file must be 30 MB or smaller.")
-        sources.append((data, upload.filename))
-    if not sources or not any(data for data, _ in sources):
-        raise InputError("The selected file is empty.")
-    return sources
-
-
-def first_name_from_sources(sources) -> str | None:
-    try:
-        for data, name in expand_sources(sources)[:20]:
-            found = extract_patient_first_name(_SourceUpload(data, name))
-            if found:
-                return found
-    except (ImportProblem, InputError):
-        return None
-    return None
-
-
 app = FastAPI(title="GLUCOLAB", docs_url=None, redoc_url=None, openapi_url=None)
+
+_RATE: dict = {}
+RATE_WINDOW_S = 60
+RATE_MAX_POSTS = 30  # per IP per minute across /api POST routes
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def friendly_http_errors(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and not request.url.path.startswith("/api/"):
+        return HTMLResponse(site_pages.NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"error": exc.detail if isinstance(exc.detail, str) else "Request failed."},
+                        status_code=exc.status_code, headers={"Cache-Control": "no-store"})
+
 
 @app.middleware("http")
 async def public_web_headers(request: Request, call_next):
     """Basic HTTP hardening; does not replace an independent security audit."""
+    if PUBLIC_MODE and request.headers.get("x-forwarded-proto", "https") == "http":
+        return Response(status_code=308, headers={"Location": "https://" + request.headers.get("host", "gluco-lab.onrender.com") + request.url.path + (("?" + request.url.query) if request.url.query else "")})
+    if request.method == "POST" and request.url.path.startswith("/api/"):
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+        now = time.time()
+        hits = [t for t in _RATE.get(ip, []) if now - t < RATE_WINDOW_S]
+        if len(hits) >= RATE_MAX_POSTS:
+            return JSONResponse({"error": "Too many requests. Please wait a minute and try again."}, status_code=429,
+                                headers={"Cache-Control": "no-store", "Retry-After": "60"})
+        hits.append(now)
+        _RATE[ip] = hits
+        if len(_RATE) > 5000:
+            for k in [k for k, v in _RATE.items() if not v or now - v[-1] > RATE_WINDOW_S]:
+                _RATE.pop(k, None)
     if PUBLIC_MODE and request.method == "POST" and request.url.path == "/api/analyze":
         raw_length = request.headers.get("content-length")
         if raw_length:
@@ -1424,8 +1295,38 @@ async def public_web_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if PUBLIC_MODE:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
+
+
+@app.get("/privacy")
+async def privacy_page():
+    return HTMLResponse(site_pages.PRIVACY)
+
+
+@app.get("/terms")
+async def terms_page():
+    return HTMLResponse(site_pages.TERMS)
+
+
+@app.get("/robots.txt")
+async def robots():
+    return PlainTextResponse(site_pages.ROBOTS)
+
+
+@app.get("/sitemap.xml")
+async def sitemap():
+    return Response(site_pages.SITEMAP, media_type="application/xml")
+
+
+@app.get("/social-preview.jpg")
+async def social_preview():
+    import base64
+    from social_image_data import IMAGE_B64
+    return Response(base64.b64decode(IMAGE_B64), media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/history")
@@ -1450,32 +1351,29 @@ async def pump_guide():
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "product": "GLUCOLAB", "api_schema": 4, "version": "2.17-omnipod-export"}
+    return {"status": "ok", "product": "GLUCOLAB", "api_schema": 4, "version": "2.16-log-sheet-export"}
 
 
 @app.post("/api/validate-upload")
-def validate_upload(file: list[UploadFile] = File(...), kind: str = Form(...),
+def validate_upload(file: UploadFile = File(...), kind: str = Form(...),
                     sensor_device: str = Form(""), pump_device: str = Form("")):
-    """Validate the selected file(s) with the same importers used by analysis.
+    """Validate the selected file with the same importers used by analysis.
 
-    Several files, or a .zip export folder, may be sent together (e.g. the
-    Omnipod 5 / Glooko export). A successful response confirms parsable
-    timestamped data, not clinical correctness or verified pump settings.
-    No data are stored.
+    A successful response confirms parsable timestamped glucose/basal rows, not
+    clinical correctness or verified pump settings. No data are stored.
     """
     try:
         if kind not in {"sensor", "pump"}:
             raise InputError("Select the sensor or pump file type.")
-        sources = read_uploads(file)
-        first_name = first_name_from_sources(sources)
+        if not file.filename or Path(file.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+            raise InputError("Choose a supported CSV, TSV, XLSX, JSON, PDF or DOCX export.")
+        if file.size is not None and (file.size <= 0 or file.size > MAX_PUBLIC_FILE_BYTES):
+            raise InputError("File must be nonempty and at most 30 MB.")
+        first_name = extract_patient_first_name(file)
         if kind == "sensor":
-            parsed, summary = normalize_glucose_sources(sources, sensor_device)
+            parsed, summary = normalize_glucose(file.file, file.filename, sensor_device)
         else:
-            insulin = parse_glooko_insulin(sources)
-            if insulin is not None:
-                summary = glooko_summary(insulin)
-            else:
-                parsed, summary, _ = normalize_pump_sources(sources, pump_device)
+            parsed, summary, _ = normalize_pump(file.file, file.filename, pump_device)
         return JSONResponse({"ok": True, "message": "Compatible raw readings found: " + summary,
                              "greeting_first_name": first_name},
                             headers={"Cache-Control": "no-store"})
@@ -1488,7 +1386,7 @@ def validate_upload(file: list[UploadFile] = File(...), kind: str = Form(...),
 
 
 @app.post("/api/export-log-sheet")
-def download_meal_log(libre_file: list[UploadFile] = File(...), pump_file: UploadFile = File(...),
+def download_meal_log(libre_file: UploadFile = File(...), pump_file: UploadFile = File(...),
                       start_date: str = Form(...), end_date: str = Form(...),
                       sensor_device: str = Form(""), pump_device: str = Form("minimed600")):
     """Export the supplied styled meal log; recorded events only, editable food blank.
@@ -1506,14 +1404,14 @@ def download_meal_log(libre_file: list[UploadFile] = File(...), pump_file: Uploa
             raise LogSheetProblem("Choose an inclusive date range of 1–31 days.")
         if not pump_device.lower().startswith("minimed"):
             raise LogSheetProblem("Automatic event-level carb and delivered-insulin export currently supports MiniMed CareLink CSV files only.")
-        for upload in (*libre_file,pump_file):
+        for upload in (libre_file,pump_file):
             if not upload.filename or Path(upload.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
                 raise LogSheetProblem("Choose a supported device export for both sensor and pump.")
             if upload.size is not None and (upload.size<=0 or upload.size>MAX_PUBLIC_FILE_BYTES):
                 raise LogSheetProblem("Each file must be nonempty and at most 30 MB.")
         # Normalize the glucose readings exactly as analysis does, without any
         # interpolation across missing periods.
-        normalized,_=normalize_glucose_sources(read_uploads(libre_file),sensor_device)
+        normalized,_=normalize_glucose(libre_file.file,libre_file.filename,sensor_device)
         pump_df=uploaded_csv(pump_file.file,{"date","time","basal rate (u/h)"},"Medtronic")
         if not {"Bolus Volume Delivered (U)","BWZ Carb Input (grams)"}.issubset(pump_df.columns):
             raise LogSheetProblem("The CareLink pump export needs explicit bolus-delivered and Bolus Wizard carbohydrate columns.")
@@ -1534,29 +1432,26 @@ def download_meal_log(libre_file: list[UploadFile] = File(...), pump_file: Uploa
 
 
 @app.post("/api/analyze")
-def analyze_upload(libre_file: list[UploadFile] = File(...), pump_file: list[UploadFile] | None = File(None),
+def analyze_upload(libre_file: UploadFile = File(...), pump_file: UploadFile | None = File(None),
                    mode: str = Form("both"), sensor_device: str = Form(""),
                    pump_device: str = Form("minimed700")):
-    """Analyze the *data* after its columns/units pass checks, not merely its filename.
-
-    Each of libre_file / pump_file may be repeated (several files) or be a .zip.
-    """
+    """Analyze the *data* after its columns/units pass checks, not merely its filename."""
     try:
         if mode not in {"both", "libre"}:
             raise InputError("Choose sensor + pump or sensor only.")
-        if mode == "both" and not pump_file:
+        if mode == "both" and pump_file is None:
             raise InputError("Sensor + pump mode requires both sensor and pump data files.")
-        for upload in [*libre_file, *((pump_file or []) if mode == "both" else [])]:
+        for upload in (libre_file,pump_file if mode=="both" else None):
+            if upload is None:continue
+            if not upload.filename or Path(upload.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+                raise InputError("Please upload a structured CSV, TSV, XLSX, JSON, PDF, or DOCX export.")
             if upload.size is not None and upload.size > MAX_PUBLIC_FILE_BYTES:
                 return JSONResponse({"error":"Each file must be 30 MB or smaller."},
                                     status_code=413,headers={"Cache-Control":"no-store"})
-        glucose_sources = read_uploads(libre_file)
-        pump_sources = read_uploads(pump_file) if mode == "both" else []
         # A name is optional; use explicit patient metadata only, preferring pump
         # exports, then sensor exports. The analyzer itself remains unchanged.
-        patient_name = (first_name_from_sources(pump_sources) if pump_sources else None) or first_name_from_sources(glucose_sources)
-        glucose_bytes,glucose_source=normalize_glucose_sources(glucose_sources,sensor_device)
-        insulin = parse_glooko_insulin(pump_sources) if pump_sources else None
+        patient_name = (extract_patient_first_name(pump_file) if mode == "both" else None) or extract_patient_first_name(libre_file)
+        glucose_bytes,glucose_source=normalize_glucose(libre_file.file,libre_file.filename,sensor_device)
         if mode=="libre":
             output=analyze_libre_only(glucose_bytes)
             if sensor_device and not sensor_device.startswith('libre'):
@@ -1565,15 +1460,8 @@ def analyze_upload(libre_file: list[UploadFile] = File(...), pump_file: list[Upl
             output['import_info']={'sensor':sensor_device,'sensor_format':glucose_source,
                                    'pump':None,'pump_format':None,
                                    'message':'Analysis uses validated timestamped glucose readings.'}
-        elif insulin is not None:
-            # Omnipod 5 / Glooko export: recorded daily insulin totals and boluses.
-            pump_label = PUMP_LABELS.get(pump_device, "Insulin pump")
-            output=analyze_with_pump_insulin(glucose_bytes,insulin,pump_label)
-            output['import_info']={'sensor':sensor_device,'sensor_format':glucose_source,
-                                   'pump':pump_device,'pump_format':glooko_summary(insulin),
-                                   'message':'Recorded daily insulin totals and boluses; no basal-rate simulation.'}
         else:
-            pump_bytes,pump_source,verified_vendor=normalize_pump_sources(pump_sources,pump_device)
+            pump_bytes,pump_source,verified_vendor=normalize_pump(pump_file.file,pump_file.filename,pump_device)
             output=analyze_files(glucose_bytes,pump_bytes,{})
             if not verified_vendor:
                 # Existing simulation is for the original MiniMed example only;
